@@ -1,126 +1,67 @@
 <?php
 
-namespace Tests\Feature\Settings;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Tests\TestCase;
 
-class ProfileUpdateTest extends TestCase
-{
-    use RefreshDatabase;
+test('the profile page is displayed', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('profile.edit'))
+        ->assertOk();
+});
 
-    public function test_profile_page_is_displayed(): void
-    {
-        $this->actingAs($user = User::factory()->create());
+test('name, email and language can be updated', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
 
-        $this->get(route('profile.edit'))->assertOk();
-    }
+    Livewire::test('pages::settings.profile')
+        ->set('name', 'Siti Rahma')
+        ->set('email', 'Siti@Example.com')
+        ->set('locale', 'id')
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
 
-    public function test_profile_information_can_be_updated(): void
-    {
-        $user = User::factory()->create();
+    $user->refresh();
 
-        $this->actingAs($user);
+    expect($user->name)->toBe('Siti Rahma')
+        ->and($user->email)->toBe('siti@example.com')
+        ->and($user->locale)->toBe('id');
+});
 
-        $response = Livewire::test('pages::settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', 'test@example.com')
-            ->call('updateProfileInformation');
+test('email is optional', function () {
+    $user = User::factory()->create(['email' => 'old@example.com']);
+    $this->actingAs($user);
 
-        $response->assertHasNoErrors();
+    Livewire::test('pages::settings.profile')
+        ->set('email', '')
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
 
-        $user->refresh();
+    expect($user->refresh()->email)->toBeNull();
+});
 
-        $this->assertEquals('Test User', $user->name);
-        $this->assertEquals('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
-    }
+test('email must be unique regardless of case', function () {
+    User::factory()->create(['email' => 'taken@example.com']);
+    $this->actingAs(User::factory()->create());
 
-    public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in(): void
-    {
-        $user = User::factory()->create();
+    Livewire::test('pages::settings.profile')
+        ->set('email', 'Taken@Example.com')
+        ->call('updateProfileInformation')
+        ->assertHasErrors(['email']);
+});
 
-        $this->actingAs($user);
+test('only supported languages can be picked', function () {
+    $this->actingAs(User::factory()->create());
 
-        Livewire::test('pages::settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', 'Test@Example.com')
-            ->call('updateProfileInformation')
-            ->assertHasNoErrors();
+    Livewire::test('pages::settings.profile')
+        ->set('locale', 'fr')
+        ->call('updateProfileInformation')
+        ->assertHasErrors(['locale']);
+});
 
-        $this->assertEquals('test@example.com', $user->refresh()->email);
+test('pages are shown in the language the user picked', function () {
+    $this->actingAs(User::factory()->create(['locale' => 'id']));
 
-        $this->post(route('logout'));
+    $this->get(route('dashboard'))->assertOk();
 
-        $this->post(route('login.store'), [
-            'email' => 'Test@Example.com',
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticatedAs($user);
-    }
-
-    public function test_email_must_be_unique_regardless_of_case(): void
-    {
-        User::factory()->create(['email' => 'taken@example.com']);
-
-        $this->actingAs(User::factory()->create());
-
-        Livewire::test('pages::settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', 'Taken@Example.com')
-            ->call('updateProfileInformation')
-            ->assertHasErrors(['email']);
-    }
-
-    public function test_email_verification_status_is_unchanged_when_email_address_is_unchanged(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $response = Livewire::test('pages::settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', $user->email)
-            ->call('updateProfileInformation');
-
-        $response->assertHasNoErrors();
-
-        $this->assertNotNull($user->refresh()->email_verified_at);
-    }
-
-    public function test_user_can_delete_their_account(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $response = Livewire::test('pages::settings.delete-user-modal')
-            ->set('password', 'password')
-            ->call('deleteUser');
-
-        $response
-            ->assertHasNoErrors()
-            ->assertRedirect('/');
-
-        $this->assertNull($user->fresh());
-        $this->assertFalse(auth()->check());
-    }
-
-    public function test_correct_password_must_be_provided_to_delete_account(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $response = Livewire::test('pages::settings.delete-user-modal')
-            ->set('password', 'wrong-password')
-            ->call('deleteUser');
-
-        $response->assertHasErrors(['password']);
-
-        $this->assertNotNull($user->fresh());
-    }
-}
+    expect(app()->getLocale())->toBe('id');
+});

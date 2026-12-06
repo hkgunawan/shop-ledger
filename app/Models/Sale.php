@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Models;
+
+use App\Casts\DateOnly;
+use App\Enums\PaymentType;
+use App\Enums\PriceTier;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A sale is never edited or deleted once saved: a mistake is undone by
+ * voiding it (which puts the stock back) and entering it again.
+ *
+ * @property int $id
+ * @property int|null $customer_id
+ * @property int $user_id
+ * @property CarbonImmutable $occurred_on
+ * @property PaymentType $payment_type
+ * @property PriceTier $price_tier
+ * @property CarbonImmutable|null $due_on
+ * @property int $subtotal
+ * @property int $discount_total
+ * @property int $total
+ * @property CarbonImmutable|null $paid_off_on
+ * @property string|null $notes
+ * @property CarbonImmutable|null $voided_at
+ * @property int|null $voided_by
+ * @property string|null $void_reason
+ * @property-read Customer|null $customer
+ * @property-read User $user
+ */
+class Sale extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'occurred_on' => DateOnly::class,
+            'due_on' => DateOnly::class,
+            'paid_off_on' => DateOnly::class,
+            'voided_at' => 'datetime',
+            'payment_type' => PaymentType::class,
+            'price_tier' => PriceTier::class,
+            'subtotal' => 'integer',
+            'discount_total' => 'integer',
+            'total' => 'integer',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function voidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    /**
+     * @return HasMany<SaleItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(SaleItem::class);
+    }
+
+    /**
+     * @return HasMany<CustomerPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(CustomerPayment::class);
+    }
+
+    /**
+     * @return HasMany<SaleReturn, $this>
+     */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SaleReturn::class);
+    }
+
+    public function isCredit(): bool
+    {
+        return $this->payment_type === PaymentType::Credit;
+    }
+
+    public function isVoided(): bool
+    {
+        return $this->voided_at !== null;
+    }
+
+    public function isPaidOff(): bool
+    {
+        return $this->paid_off_on !== null;
+    }
+
+    /**
+     * What the customer still owes, read fresh from the database. A cash
+     * sale is paid at the counter, so it never has a balance.
+     */
+    public function balance(): int
+    {
+        if (! $this->isCredit() || $this->isVoided()) {
+            return 0;
+        }
+
+        return max(0, $this->total - (int) $this->payments()->sum('amount'));
+    }
+
+    /**
+     * Mark the sale paid once nothing is left owing. The date is the day of
+     * the payment, return or write-off that settled it.
+     */
+    public function markPaidOffIfSettled(CarbonImmutable $on): void
+    {
+        if ($this->paid_off_on === null && $this->balance() === 0) {
+            $this->paid_off_on = $on;
+            $this->save();
+        }
+    }
+
+    /**
+     * @param  Builder<Sale>  $query
+     */
+    public function scopeNotVoided(Builder $query): void
+    {
+        $query->whereNull('voided_at');
+    }
+
+    /**
+     * Credit sales that still have money owing.
+     *
+     * @param  Builder<Sale>  $query
+     */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereNull('voided_at')
+            ->where('payment_type', PaymentType::Credit)
+            ->whereNull('paid_off_on');
+    }
+}
