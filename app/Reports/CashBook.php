@@ -40,6 +40,8 @@ final class CashBook
             ->sortBy([
                 fn (CashBookLine $a, CashBookLine $b) => $a->date <=> $b->date,
                 fn (CashBookLine $a, CashBookLine $b) => $a->enteredAt <=> $b->enteredAt,
+                // Entered in the same second: money in first, so the running balance never dips for nothing.
+                fn (CashBookLine $a, CashBookLine $b) => ($a->in > 0 ? 0 : 1) <=> ($b->in > 0 ? 0 : 1),
             ])
             ->values()
             ->map(function (CashBookLine $line) use (&$balance): CashBookLine {
