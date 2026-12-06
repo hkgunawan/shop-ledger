@@ -98,6 +98,14 @@ class Sale extends Model
         return $this->hasMany(SaleReturn::class);
     }
 
+    /**
+     * The number printed on receipts and lists, e.g. S-00042.
+     */
+    public function number(): string
+    {
+        return sprintf('S-%05d', $this->id);
+    }
+
     public function isCredit(): bool
     {
         return $this->payment_type === PaymentType::Credit;
@@ -123,7 +131,11 @@ class Sale extends Model
             return 0;
         }
 
-        return max(0, $this->total - (int) $this->payments()->sum('amount'));
+        $paid = array_key_exists('payments_sum_amount', $this->attributes)
+            ? (int) $this->attributes['payments_sum_amount']
+            : (int) $this->payments()->sum('amount');
+
+        return max(0, $this->total - $paid);
     }
 
     /**
@@ -132,7 +144,7 @@ class Sale extends Model
      */
     public function markPaidOffIfSettled(CarbonImmutable $on): void
     {
-        if ($this->paid_off_on === null && $this->balance() === 0) {
+        if ($this->paid_off_on === null && $this->total - (int) $this->payments()->sum('amount') <= 0) {
             $this->paid_off_on = $on;
             $this->save();
         }

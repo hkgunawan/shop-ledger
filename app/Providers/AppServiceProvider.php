@@ -12,6 +12,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureAbilities();
         $this->configureModels();
+        $this->configureBlade();
+    }
+
+    /**
+     * A Blade "money" directive that prints whole rupiah the local way, escaped.
+     */
+    protected function configureBlade(): void
+    {
+        Blade::directive('money', fn (string $expression): string => "<?php echo e(\App\Support\Money::format({$expression})); ?>");
     }
 
     /**

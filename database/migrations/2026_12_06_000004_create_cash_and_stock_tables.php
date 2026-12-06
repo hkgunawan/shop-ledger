@@ -8,17 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Money in or out that is not a sale or a purchase: rent, wages, owner's capital.
+        // Money in or out that is not a sale or a purchase: other income, rent,
+        // wages, the owner putting money in or taking it home. Never edited or
+        // deleted: a mistake is voided, with who did it and why.
         Schema::create('cash_entries', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->date('occurred_on');
-            $table->string('direction', 3);
+            $table->string('kind', 20);
             $table->unsignedBigInteger('amount');
             $table->string('description');
+            $table->timestamp('voided_at')->nullable();
+            $table->foreignId('voided_by')->nullable()->constrained('users')->restrictOnDelete();
+            $table->string('void_reason')->nullable();
             $table->timestamps();
 
-            $table->index(['occurred_on', 'direction']);
+            $table->index(['occurred_on', 'kind']);
         });
 
         // Every change of stock, so each product's stock can be traced line by line.

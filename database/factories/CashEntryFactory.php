@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\CashDirection;
+use App\Enums\CashEntryKind;
 use App\Models\CashEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -21,19 +21,14 @@ class CashEntryFactory extends Factory
         return [
             'user_id' => User::factory()->owner(),
             'occurred_on' => CarbonImmutable::today(),
-            'direction' => CashDirection::Out,
+            'kind' => CashEntryKind::Expense,
             'amount' => fake()->numberBetween(1, 100) * 10_000,
             'description' => fake()->sentence(3),
         ];
     }
 
-    public function in(): static
+    public function kind(CashEntryKind $kind): static
     {
-        return $this->state(['direction' => CashDirection::In]);
-    }
-
-    public function out(): static
-    {
-        return $this->state(['direction' => CashDirection::Out]);
+        return $this->state(['kind' => $kind]);
     }
 }
