@@ -11,6 +11,9 @@ permissions:
 
 jobs:
   ci:
+    # 2018 bug B19: user management crashed on Linux (`use App\user;`, but the
+    # file is User.php). The whole suite runs on Ubuntu, where file names are
+    # case sensitive, so a wrong case fails here first.
     runs-on: ubuntu-latest
 
     steps:

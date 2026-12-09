@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
     $this->owner = owner();
@@ -182,6 +183,19 @@ test('voiding a sale puts the stock back and keeps the sale on record', function
         ->and($sale->voided_by)->toBe($this->owner->id)
         ->and($sale->isPaidOff())->toBeFalse()
         ->and(Sale::count())->toBe(1);
+});
+
+// 2018 bug B11: editing a sale, purchase or return could never work.
+test('sales, purchases and returns have no edit page: a mistake is voided instead', function () {
+    $sale = sell($this->cashier, [($this->line)(1)]);
+
+    $this->actingAs($this->owner)->get("/sales/{$sale->id}/edit")->assertNotFound();
+
+    $editRoutes = collect(Route::getRoutes()->getRoutes())
+        ->map(fn ($route): string => $route->uri())
+        ->filter(fn (string $uri): bool => preg_match('#^(sales|purchases|returns)/.*edit#', $uri) === 1);
+
+    expect($editRoutes->all())->toBe([]);
 });
 
 test('a sale with payments cannot be voided', function () {

@@ -7,6 +7,7 @@ test('the login screen can be rendered', function () {
     $this->get(route('login'))->assertOk()->assertSee(__('Username'));
 });
 
+// 2018 bug B20: login probably failed on a fresh install: Laravel expected `email`, the form sent `username`.
 test('staff log in with their username', function () {
     $user = User::factory()->create(['username' => 'siti']);
 
