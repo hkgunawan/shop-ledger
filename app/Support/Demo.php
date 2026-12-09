@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Setting;
 use Flux\Flux;
 
 /**
@@ -10,9 +11,27 @@ use Flux\Flux;
  */
 final class Demo
 {
+    /** The setting DemoSeeder leaves behind; a real shop never has it. */
+    public const DATA_SETTING = 'demo_data';
+
+    /**
+     * On only with DEMO_MODE=true and a database made by DemoSeeder. Switched
+     * on by mistake in a real shop, it does nothing: no one-click logins on
+     * the shop's own "admin" or "kasir", and no reset that wipes real data.
+     */
     public static function enabled(): bool
     {
-        return config('demo.enabled') === true;
+        return config('demo.enabled') === true
+            && once(fn (): bool => Setting::get(self::DATA_SETTING) === '1');
+    }
+
+    /**
+     * Minutes between demo resets, or null when there is no snapshot to go
+     * back to (the demo image always has one, made when it is built).
+     */
+    public static function resetMinutes(): ?int
+    {
+        return is_file((string) config('demo.snapshot')) ? max(1, (int) config('demo.reset_every')) : null;
     }
 
     /**

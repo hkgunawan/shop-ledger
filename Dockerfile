@@ -1,6 +1,8 @@
 # The public demo of Shop Ledger: the app in demo mode (DEMO_MODE=true) with
-# made-up data. The data is seeded when the image is built, and each container
-# start moves it forward to today (php artisan demo:refresh). render.yaml runs
+# made-up data. The data is seeded and saved (php artisan demo:snapshot) when
+# the image is built, each container start moves it forward to today
+# (php artisan demo:refresh), and every 30 minutes the next visit puts it back
+# to the saved copy, so what one visitor types never stays long. render.yaml runs
 # it on Render's free plan; .github/workflows/demo.yml builds it, starts it and
 # signs in on every push. A real shop doesn't need Docker: use `composer setup`.
 
@@ -43,15 +45,16 @@ COPY docker/Caddyfile /etc/frankenphp/Caddyfile
 COPY --from=app /app ./
 COPY --from=assets /app/public/build ./public/build
 
-# Seed the demo data once, here. Booting the app needs a key, so a throwaway one
-# is used; each container makes its own when it starts, and caches its config
-# and routes with it (docker/start.sh).
+# Seed the demo data once, here, and save a copy for the resets. Booting the app
+# needs a key, so a throwaway one is used; each container makes its own when it
+# starts, and caches its config and routes with it (docker/start.sh).
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && export APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" \
  && php artisan package:discover \
  && touch database/database.sqlite \
  && php artisan migrate --force \
  && php artisan db:seed --class=DemoSeeder --force \
+ && php artisan demo:snapshot \
  && php artisan view:cache \
  && php artisan event:cache
 

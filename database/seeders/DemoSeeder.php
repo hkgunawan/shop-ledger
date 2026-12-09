@@ -25,6 +25,7 @@ use App\Models\Setting;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Reports\CashBook;
+use App\Support\Demo;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Random\Engine\Mt19937;
@@ -95,6 +96,9 @@ class DemoSeeder extends Seeder
         Setting::put('shop_address', 'Jl. Contoh No. 1, Kabupaten Contoh');
         Setting::put('shop_phone', '0812-0000-0000');
         Setting::put('receipt_footer', 'Terima kasih atas kunjungan Anda');
+
+        // Demo mode only takes effect on a database that carries this mark.
+        Setting::put(Demo::DATA_SETTING, '1');
     }
 
     private function staff(): void

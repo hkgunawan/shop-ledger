@@ -88,6 +88,8 @@ The [`Dockerfile`](Dockerfile) builds the public demo: the app with `DEMO_MODE=t
 - **One click to sign in** as the owner, an admin or a cashier, and a banner on every page.
 - **Every visitor shares the same logins**, so the demo refuses changes to passwords, two-factor, passkeys, profiles, staff accounts, the shop details and product photos, on the screens and on the server. The language switch is kept in each visitor's own session. ([`config/demo.php`](config/demo.php), [`DemoModeTest`](tests/Feature/DemoModeTest.php))
 - **Always today.** Each container start moves the demo data forward so its newest sale is today, keeping every due date the same distance from its sale. ([`demo:refresh`](app/Console/Commands/RefreshDemo.php), [`DemoRefreshTest`](tests/Feature/DemoRefreshTest.php))
+- **Wiped every 30 minutes.** The image saves the seeded data when it is built ([`demo:snapshot`](app/Console/Commands/SnapshotDemo.php)). The first visit 30 minutes after the last reset puts it back and moves it to today, so nothing a visitor types stays for long. ([`DemoData`](app/Support/DemoData.php), [`DemoResetTest`](tests/Feature/DemoResetTest.php))
+- **Harmless if switched on by mistake.** Demo mode only takes effect on a database made by the demo seeder, so `DEMO_MODE=true` in a real shop changes nothing. ([`Demo`](app/Support/Demo.php), [`DemoModeTest`](tests/Feature/DemoModeTest.php))
 - **Checked on every push:** GitHub Actions builds the image, starts it and signs in as a visitor would ([`demo.yml`](.github/workflows/demo.yml)). [`render.yaml`](render.yaml) runs it on Render's free plan.
 
 ```bash

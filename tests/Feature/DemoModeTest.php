@@ -6,8 +6,11 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
+use App\Support\Demo;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -28,8 +31,30 @@ test('outside the demo there are no demo buttons, and the demo routes answer 404
     $this->assertGuest();
 });
 
+test('DEMO_MODE switched on by mistake in a real shop does nothing', function () {
+    // A real shop's database: its own staff, and no mark from DemoSeeder.
+    config(['demo.enabled' => true]);
+    $owner = owner(['username' => 'pemilik']);
+
+    $this->get(route('login'))->assertOk()->assertDontSee('data-test="demo-logins"', false);
+    $this->post(route('demo.login', 'owner'))->assertNotFound();
+    $this->assertGuest();
+
+    $this->actingAs($owner)->get(route('dashboard'))
+        ->assertOk()
+        ->assertDontSee('data-test="demo-banner"', false)
+        ->assertHeaderMissing('X-Robots-Tag');
+
+    $this->artisan('demo:snapshot')->assertFailed();
+    $this->artisan('demo:reset')->assertFailed();
+    $this->artisan('demo:refresh')->assertFailed();
+});
+
 describe('in the demo', function () {
-    beforeEach(fn () => config(['demo.enabled' => true]));
+    beforeEach(function () {
+        config(['demo.enabled' => true]);
+        Setting::put(Demo::DATA_SETTING, '1');
+    });
 
     test('one click on the login page signs in as that role', function (string $role, string $username) {
         $user = User::factory()->{$role}()->create(['username' => $username]);
@@ -50,6 +75,32 @@ describe('in the demo', function () {
             ->assertOk()
             ->assertSee('data-test="demo-banner"', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    });
+
+    test('a reset that fails is logged, and the visitor still gets the page', function () {
+        $snapshot = (string) tempnam(sys_get_temp_dir(), 'shop-ledger-not-a-snapshot-');
+        file_put_contents($snapshot, 'not a database');
+        config(['demo.snapshot' => $snapshot]);
+        Exceptions::fake();
+
+        try {
+            // The first visit starts the clock; the one 31 minutes later tries the reset.
+            $this->actingAs(owner())->get(route('dashboard'))->assertOk();
+            $this->travel(31)->minutes();
+            $this->get(route('dashboard'))->assertOk();
+
+            Exceptions::assertReported(QueryException::class);
+        } finally {
+            @unlink($snapshot);
+        }
+    });
+
+    test('without a saved copy to go back to, nothing is reset and no reset is promised', function () {
+        config(['demo.snapshot' => storage_path('framework/testing/no-demo-snapshot.sqlite')]);
+
+        $this->actingAs(owner())->get(route('dashboard'))->assertOk()->assertDontSee('Changes are wiped');
+        $this->get(route('login'))->assertDontSee('Changes are wiped');
+        $this->artisan('demo:reset')->expectsOutputToContain('demo:snapshot')->assertFailed();
     });
 
     test('each visitor picks their own language, and the shared login keeps its own', function () {

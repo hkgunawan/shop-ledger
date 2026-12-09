@@ -21,5 +21,10 @@
         @endforeach
     </div>
 
-    <p class="text-xs">{{ __('Changes are wiped when the demo restarts. Each login also works with the password: :password', ['password' => config('demo.password')]) }}</p>
+    <p class="text-xs">
+        @if ($minutes = \App\Support\Demo::resetMinutes())
+            {{ __('Changes are wiped every :minutes minutes.', ['minutes' => $minutes]) }}
+        @endif
+        {{ __('Each login also works with the password: :password', ['password' => config('demo.password')]) }}
+    </p>
 </div>
