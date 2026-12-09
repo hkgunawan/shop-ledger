@@ -10,7 +10,10 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use App\Rules\WithinBackdateLimit;
 use App\Services\Inventory;
+use App\Support\CashierLimits;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +24,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Saves a sale. Prices come from the product and the price tier, never from
  * the browser; stock is checked under a row lock, and everything is saved in
- * one transaction or not at all.
+ * one transaction or not at all. A cashier's discounts and dates stay within
+ * the limits the owner set (see CashierLimits).
  */
 final class RecordSale
 {
@@ -39,7 +43,7 @@ final class RecordSale
         $data = Validator::make($input, [
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->whereNull('archived_at')],
             'payment_type' => ['required', Rule::enum(PaymentType::class)],
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', new WithinBackdateLimit($by)],
             'due_on' => ['nullable', 'required_if:payment_type,credit', 'date_format:Y-m-d', 'after_or_equal:occurred_on'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
@@ -62,8 +66,9 @@ final class RecordSale
 
         $tier = PriceTier::for($customerId !== null, $paymentType);
         $occurredOn = CarbonImmutable::parse($data['occurred_on'])->startOfDay();
+        $limits = CashierLimits::current();
 
-        return DB::transaction(function () use ($by, $data, $paymentType, $customerId, $tier, $occurredOn): Sale {
+        return DB::transaction(function () use ($by, $data, $paymentType, $customerId, $tier, $occurredOn, $limits): Sale {
             $products = $this->inventory->lock(array_column($data['items'], 'product_id'));
 
             $lines = [];
@@ -84,8 +89,18 @@ final class RecordSale
                     ]);
                 }
 
-                if ($discount > $quantity * $unitPrice) {
+                $lineValue = $quantity * $unitPrice;
+                $maxDiscount = $limits->maxDiscountFor($by, $lineValue);
+
+                if ($discount > $lineValue) {
                     $errors["items.{$index}.discount"] = __('The discount is bigger than the line total.');
+                } elseif ($discount > $maxDiscount) {
+                    $errors["items.{$index}.discount"] = $limits->discountPercent === 0
+                        ? __('Only the owner can give a discount.')
+                        : __('Up to :amount (:percent%). Ask the owner for more.', [
+                            'amount' => Money::format($maxDiscount),
+                            'percent' => $limits->discountPercent,
+                        ]);
                 }
 
                 $lines[] = [$product, $quantity, $unitPrice, $discount];

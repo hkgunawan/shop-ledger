@@ -7,6 +7,7 @@ use App\Enums\CustomerPaymentType;
 use App\Models\CustomerPayment;
 use App\Models\Sale;
 use App\Models\User;
+use App\Rules\WithinBackdateLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -29,7 +30,7 @@ final class WriteOffSale
         /** @var array{reason: string, occurred_on: string} $data */
         $data = Validator::make($input, [
             'reason' => ['required', 'string', 'min:3', 'max:500'],
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$sale->occurred_on->toDateString()],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$sale->occurred_on->toDateString(), new WithinBackdateLimit($by)],
         ])->validate();
 
         return DB::transaction(function () use ($by, $sale, $data): CustomerPayment {

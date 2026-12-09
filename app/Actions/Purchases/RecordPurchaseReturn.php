@@ -12,6 +12,7 @@ use App\Models\PurchaseReturn;
 use App\Models\PurchaseReturnItem;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Rules\WithinBackdateLimit;
 use App\Services\Inventory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ final class RecordPurchaseReturn
 
         /** @var array{occurred_on: string, notes: string|null, items: list<array{purchase_item_id: int, quantity: int}>} $data */
         $data = Validator::make($input, [
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$purchase->occurred_on->toDateString()],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$purchase->occurred_on->toDateString(), new WithinBackdateLimit($by)],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.purchase_item_id' => ['required', 'integer', 'distinct'],

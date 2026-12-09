@@ -189,7 +189,7 @@
     "Owner": "Pemilik",
     "Owner puts money in": "Pemilik menambah modal",
     "Owner takes money out": "Pemilik mengambil uang",
-    "Owners see everything. Admins look after products, customers, suppliers and accounts. Cashiers sell and see the cash book.": "Pemilik bisa melihat semuanya. Admin mengurus barang, pelanggan, pemasok, dan akun. Kasir berjualan dan melihat buku kas.",
+    "Owners see everything. Admins look after products, customers, suppliers and accounts. Cashiers sell, within the limits on the shop details page, and see today's cash book.": "Pemilik bisa melihat semuanya. Admin mengurus barang, pelanggan, pemasok, dan akun. Kasir berjualan, dalam batas yang diatur di halaman data toko, dan melihat buku kas hari ini.",
     "Paid": "Lunas",
     "Paid back": "Uang dikembalikan",
     "Paid or settled": "Lunas atau selesai",
@@ -438,5 +438,26 @@
 
     "What is on the shelf right now. The count is dated today.": "Jumlah yang ada di rak saat ini. Hitungan dicatat dengan tanggal hari ini.",
     "Written-off debts taken back by returns": "Penghapusan piutang yang batal karena retur",
-    "Passkeys only work over https, or on the computer that runs Shop Ledger.": "Passkey hanya bisa dipakai lewat https, atau di komputer yang menjalankan Shop Ledger."
+    "Passkeys only work over https, or on the computer that runs Shop Ledger.": "Passkey hanya bisa dipakai lewat https, atau di komputer yang menjalankan Shop Ledger.",
+
+    "Today only, to check the drawer. Earlier days are for the owner.": "Hanya hari ini, untuk mencocokkan uang di laci. Hari-hari sebelumnya hanya untuk pemilik.",
+    "Only today's date can be used. Ask the owner to enter an earlier one.": "Hanya tanggal hari ini yang bisa dipakai. Minta pemilik untuk memasukkan tanggal yang lebih lama.",
+    "The earliest date you can use is :date. Ask the owner to enter an earlier one.": "Tanggal paling awal yang bisa Anda pakai adalah :date. Minta pemilik untuk memasukkan tanggal yang lebih lama.",
+    "Only the owner can give a discount.": "Hanya pemilik yang bisa memberi diskon.",
+    "Up to :amount (:percent%). Ask the owner for more.": "Maksimal :amount (:percent%). Minta pemilik untuk diskon lebih besar.",
+    "You can take up to :percent% off each line.": "Anda bisa memberi diskon sampai :percent% per baris.",
+    "Limits for cashiers": "Batas untuk kasir",
+    "The owner is never limited.": "Pemilik tidak pernah dibatasi.",
+    "Biggest discount on one line (%)": "Diskon terbesar per baris (%)",
+    "0 means only the owner can give a discount.": "0 berarti hanya pemilik yang bisa memberi diskon.",
+    "How many days back a sale, payment or return may be dated": "Berapa hari ke belakang tanggal penjualan, pembayaran, atau retur boleh diisi",
+    "1 lets yesterday's paper notes be typed in today. 0 means today only.": "1 berarti nota kertas kemarin masih bisa diketik hari ini. 0 berarti hanya hari ini.",
+    "Save limits": "Simpan batas",
+    "Cashier limits saved.": "Batas untuk kasir disimpan.",
+    "Paid after write-off": "Dibayar setelah dihapus",
+    "Payment after write-off from :customer for :number": "Pembayaran setelah piutang dihapus dari :customer untuk :number",
+    "Written-off debts paid after all": "Piutang dihapus yang akhirnya dibayar",
+    "The amount is more than what was written off (:amount).": "Nominal melebihi piutang yang dihapus (:amount).",
+    "This debt was written off. If the customer pays after all, up to :amount, the payment takes back that much of the write-off.": "Piutang ini sudah dihapus. Jika pelanggan akhirnya membayar, sampai :amount, pembayaran itu membatalkan penghapusan sebesar itu.",
+    "Of which written off": "Termasuk yang dihapus"
 }

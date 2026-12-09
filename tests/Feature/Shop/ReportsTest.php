@@ -61,7 +61,7 @@ test('a range given backwards is turned around', function () {
 test('the cash book holds only real cash, with opening and closing balances', function () {
     // Before the period: the owner's starting cash and one cash sale.
     ($this->cash)(CashEntryKind::OwnerIn, 1_000_000, 'Starting cash', daysAgo: 10);
-    sell($this->cashier, [($this->line)(1)], ['occurred_on' => ymd(-10)]);
+    sell($this->owner, [($this->line)(1)], ['occurred_on' => ymd(-10)]);
 
     // In the period.
     $cashSale = sell($this->cashier, [($this->line)(2)]);                                   // +20 000
@@ -121,6 +121,7 @@ test('profit and loss counts discounts, returns, their cost, other income, expen
         'expenses' => 2_000,
         'write_offs' => 22_000,
         'write_offs_reversed' => 0,
+        'write_offs_recovered' => 0,
         'stock_adjustments' => -7_000,
         'net_profit' => -12_666,
     ]);
@@ -128,7 +129,7 @@ test('profit and loss counts discounts, returns, their cost, other income, expen
 
 test('receivables list what each customer still owes, with the late part', function () {
     $other = Customer::factory()->create();
-    $late = sellOnCredit($this->cashier, $this->customer, [($this->line)(1)], ['occurred_on' => ymd(-10), 'due_on' => ymd(-3)]); // 11 000, late
+    $late = sellOnCredit($this->owner, $this->customer, [($this->line)(1)], ['occurred_on' => ymd(-10), 'due_on' => ymd(-3)]); // 11 000, late
     $soon = sellOnCredit($this->cashier, $this->customer, [($this->line)(2)], ['due_on' => ymd(5)]);                            // 22 000
     app(RecordCustomerPayment::class)->handle($this->cashier, $soon, ['amount' => 2_000, 'occurred_on' => ymd()]);
     $paid = sellOnCredit($this->cashier, $other, [($this->line)(1)]);
@@ -157,7 +158,7 @@ test('payables list what the shop still owes each supplier', function () {
 
 // 2018 bug B10: the debt reminders were always empty.
 test('the dashboard reminds about debts due within ten days, late debts and low stock', function () {
-    $late = sellOnCredit($this->cashier, $this->customer, [($this->line)(1)], ['occurred_on' => ymd(-10), 'due_on' => ymd(-1)]);
+    $late = sellOnCredit($this->owner, $this->customer, [($this->line)(1)], ['occurred_on' => ymd(-10), 'due_on' => ymd(-1)]);
     $soon = sellOnCredit($this->cashier, $this->customer, [($this->line)(1)], ['due_on' => ymd(10)]);
     sellOnCredit($this->cashier, $this->customer, [($this->line)(1)], ['due_on' => ymd(11)]);
     $paid = sellOnCredit($this->cashier, $this->customer, [($this->line)(1)], ['due_on' => ymd(2)]);

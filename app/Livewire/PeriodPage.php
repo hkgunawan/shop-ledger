@@ -46,12 +46,20 @@ abstract class PeriodPage extends Component
     #[Computed]
     public function range(): DateRange
     {
-        return DateRange::fromInput($this->from, $this->to);
+        return $this->todayOnly() ? DateRange::today() : DateRange::fromInput($this->from, $this->to);
+    }
+
+    /**
+     * A page can keep some users to today, whatever the address bar says.
+     */
+    protected function todayOnly(): bool
+    {
+        return false;
     }
 
     private function showDatesInUse(): void
     {
-        $range = DateRange::fromInput($this->from, $this->to);
+        $range = $this->todayOnly() ? DateRange::today() : DateRange::fromInput($this->from, $this->to);
 
         $this->from = $range->from->toDateString();
         $this->to = $range->to->toDateString();

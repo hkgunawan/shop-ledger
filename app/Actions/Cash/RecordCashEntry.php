@@ -6,6 +6,7 @@ use App\Enums\Ability;
 use App\Enums\CashEntryKind;
 use App\Models\CashEntry;
 use App\Models\User;
+use App\Rules\WithinBackdateLimit;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,7 @@ final class RecordCashEntry
 
         /** @var array{occurred_on: string, kind: string, amount: int, description: string} $data */
         $data = Validator::make($input, [
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', new WithinBackdateLimit($by)],
             'kind' => ['required', Rule::enum(CashEntryKind::class)],
             'amount' => ['required', 'integer', 'min:1', 'max:10000000000'],
             'description' => ['required', 'string', 'max:255'],

@@ -7,7 +7,11 @@ enum Role: string
     /** Keeps the catalog (products, categories, customers, suppliers) and the user list. */
     case Admin = 'admin';
 
-    /** Sells: sales, customer payments, sales returns, and the cash book. */
+    /**
+     * Sells: sales, customer payments, sales returns, and today's cash book.
+     * The owner sets how big a discount and how old a date a cashier may use
+     * (see CashierLimits).
+     */
     case Cashier = 'cashier';
 
     /** Runs the shop: everything, including purchases, money and reports. */

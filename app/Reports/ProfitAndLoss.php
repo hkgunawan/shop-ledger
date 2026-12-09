@@ -22,12 +22,13 @@ use App\Support\Decimal;
  * uses the cost saved on each sale line (not today's price), and goods that
  * came back are taken off both the sales and their cost. Goods that came back
  * after a write-off also take back that part of the write-off, so the same
- * loss is never counted twice.
+ * loss is never counted twice, and so does money paid after a write-off.
+ * Both count in the period they happen in: a closed month never changes.
  */
 final class ProfitAndLoss
 {
     /**
-     * @return array{gross_sales: int, discounts: int, returns: int, net_sales: int, cost_of_sales: int, returned_cost: int, net_cost: int, gross_profit: int, other_income: int, expenses: int, write_offs: int, write_offs_reversed: int, stock_adjustments: int, net_profit: int}
+     * @return array{gross_sales: int, discounts: int, returns: int, net_sales: int, cost_of_sales: int, returned_cost: int, net_cost: int, gross_profit: int, other_income: int, expenses: int, write_offs: int, write_offs_reversed: int, write_offs_recovered: int, stock_adjustments: int, net_profit: int}
      */
     public function handle(DateRange $range): array
     {
@@ -63,6 +64,7 @@ final class ProfitAndLoss
         $expenses = (int) CashEntry::query()->notVoided()->where('kind', CashEntryKind::Expense)->whereBetween('occurred_on', $bounds)->sum('amount');
         $writeOffs = (int) CustomerPayment::query()->where('type', CustomerPaymentType::WriteOff)->whereBetween('occurred_on', $bounds)->sum('amount');
         $writeOffsReversed = (int) SaleReturn::query()->whereBetween('occurred_on', $bounds)->sum('write_off_reversed');
+        $writeOffsRecovered = (int) CustomerPayment::query()->where('type', CustomerPaymentType::Recovery)->whereBetween('occurred_on', $bounds)->sum('amount');
 
         // Stock counts: goods found (positive) or lost (negative), at the cost they were booked at.
         $stockAdjustments = Decimal::toRupiah($this->numeric(
@@ -90,8 +92,9 @@ final class ProfitAndLoss
             'expenses' => $expenses,
             'write_offs' => $writeOffs,
             'write_offs_reversed' => $writeOffsReversed,
+            'write_offs_recovered' => $writeOffsRecovered,
             'stock_adjustments' => $stockAdjustments,
-            'net_profit' => $grossProfit + $otherIncome - $expenses - $writeOffs + $writeOffsReversed + $stockAdjustments,
+            'net_profit' => $grossProfit + $otherIncome - $expenses - $writeOffs + $writeOffsReversed + $writeOffsRecovered + $stockAdjustments,
         ];
     }
 

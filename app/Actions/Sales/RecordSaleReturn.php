@@ -12,6 +12,7 @@ use App\Models\SaleItem;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
 use App\Models\User;
+use App\Rules\WithinBackdateLimit;
 use App\Services\Inventory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,7 @@ final class RecordSaleReturn
 
         /** @var array{occurred_on: string, notes: string|null, items: list<array{sale_item_id: int, quantity: int}>} $data */
         $data = Validator::make($input, [
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$sale->occurred_on->toDateString()],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$sale->occurred_on->toDateString(), new WithinBackdateLimit($by)],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.sale_item_id' => ['required', 'integer', 'distinct'],

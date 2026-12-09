@@ -13,12 +13,12 @@ It is a rebuild of a shop system I first wrote in 2018 for a farm-supply shop. T
 ## What it does
 
 - **Counter screen.** Search by name or scan a code. The server picks the price list (retail, trader or credit) from the customer and the payment type, so the browser never sends a price. It works out the change and prints a 58 mm receipt.
-- **Credit both ways.** Customers who pay later and suppliers the shop pays later, with due dates, part payments and late badges. The dashboard lists what falls due within 10 days. A debt can be written off by the owner, with a reason that stays on record.
+- **Credit both ways.** Customers who pay later and suppliers the shop pays later, with due dates, part payments and late badges. The dashboard lists what falls due within 10 days. A debt can be written off by the owner, with a reason that stays on record. If the customer pays after all, the payment takes back that much of the write-off.
 - **Returns, and no editing.** Sales returns and purchase returns are capped by what was actually sold or bought. Nothing is edited or deleted: a wrong sale or purchase is voided, its stock goes back, and it stays visible as voided.
 - **Stock.** Moving-average cost (calculated with bcmath), a stock card per product that matches the stock figure, and stock counts that book what was found or lost.
-- **Cash book.** Only real cash: credit sales, write-offs and amounts taken off a debt stay out of it. Income and expenses typed in by hand always show.
+- **Cash book.** Only real cash: credit sales, write-offs and amounts taken off a debt stay out of it. Income and expenses typed in by hand always show. A cashier sees today only, to check the drawer at closing time.
 - **Reports.** Profit and loss, customer debts, supplier debts, sales by day and best sellers, stock value. Reports that cover a period open on the current month and show the dates they cover.
-- **Staff.** Owner, admin and cashier roles. Login with a username, two-factor codes and passkeys. No public sign-up, and an account can be switched off.
+- **Staff.** Owner, admin and cashier roles. The owner sets two limits for cashiers: the biggest discount on one line (10% to start), and how many days back a sale, payment or return may be dated (1 to start, so yesterday's paper notes can still be typed in). Login with a username, two-factor codes and passkeys. No public sign-up, and an account can be switched off.
 - **Indonesian and English,** chosen per user. A test fails if any text on screen has no Indonesian translation.
 - **Backups.** One command copies the database safely while the shop is open, and it runs every evening on its own.
 

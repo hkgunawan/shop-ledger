@@ -43,7 +43,7 @@ new #[Title('Sale')] class extends Component {
     public function record(): Sale
     {
         return Sale::query()
-            ->with(['customer', 'user', 'voidedBy', 'items.product', 'items.returnItems', 'payments.user', 'returns.user', 'returns.items.product'])
+            ->with(['customer', 'user', 'voidedBy', 'items.product', 'items.returnItems', 'payments.user', 'recoveries.user', 'returns.user', 'returns.items.product'])
             ->withSum('payments', 'amount')
             ->findOrFail($this->sale->id);
     }
@@ -117,8 +117,12 @@ new #[Title('Sale')] class extends Component {
 @php
     $sale = $this->record;
     $balance = $sale->balance();
+    $writtenOff = $sale->isCredit() && ! $sale->isVoided() ? $sale->writtenOff() : 0;
     $hasActivity = $sale->payments->isNotEmpty() || $sale->returns->isNotEmpty();
     $returnable = $sale->items->filter(fn ($item) => $item->quantity - $item->returnItems->sum('quantity') > 0);
+    // Payments and returns can't be dated before the sale, nor further back than a cashier may go.
+    $earliest = \App\Support\CashierLimits::current()->earliestDateFor(auth()->user());
+    $minDate = ($earliest !== null && $earliest->greaterThan($sale->occurred_on) ? $earliest : $sale->occurred_on)->toDateString();
 @endphp
 
 <div>
@@ -126,7 +130,7 @@ new #[Title('Sale')] class extends Component {
         <x-slot:actions>
             <flux:button icon="printer" :href="route('sales.receipt', $sale)" target="_blank">{{ __('Receipt') }}</flux:button>
             @unless ($sale->isVoided())
-                @if ($balance > 0)
+                @if ($balance > 0 || $writtenOff > 0)
                     <flux:modal.trigger name="payment"><flux:button variant="primary" icon="banknotes">{{ __('Record payment') }}</flux:button></flux:modal.trigger>
                 @endif
                 @if ($returnable->isNotEmpty())
@@ -193,7 +197,7 @@ new #[Title('Sale')] class extends Component {
                             <flux:table.column align="end">{{ __('Amount') }}</flux:table.column>
                         </flux:table.columns>
                         <flux:table.rows>
-                            @foreach ($sale->payments as $payment)
+                            @foreach ($sale->payments->concat($sale->recoveries)->sortBy('id') as $payment)
                                 <flux:table.row :key="'pay-'.$payment->id">
                                     <flux:table.cell>{{ $payment->occurred_on->translatedFormat('j M Y') }}</flux:table.cell>
                                     <flux:table.cell>{{ $payment->type->label() }}</flux:table.cell>
@@ -256,6 +260,9 @@ new #[Title('Sale')] class extends Component {
             <div class="flex items-baseline justify-between"><flux:heading>{{ __('Total') }}</flux:heading><flux:heading size="lg" class="tabular-nums">@money($sale->total)</flux:heading></div>
             @if ($sale->isCredit() && ! $sale->isVoided())
                 <div class="flex justify-between"><flux:text>{{ __('Paid or settled') }}</flux:text><span class="tabular-nums">@money((int) $sale->payments_sum_amount)</span></div>
+                @if ($writtenOff > 0)
+                    <div class="flex justify-between"><flux:text>{{ __('Of which written off') }}</flux:text><span class="tabular-nums">@money($writtenOff)</span></div>
+                @endif
                 <div class="flex items-baseline justify-between"><flux:heading>{{ __('Still owed') }}</flux:heading><flux:heading size="lg" class="tabular-nums">@money($balance)</flux:heading></div>
             @endif
         </flux:card>
@@ -264,9 +271,14 @@ new #[Title('Sale')] class extends Component {
     <flux:modal name="payment" class="w-full max-w-md">
         <form wire:submit="recordPayment" class="space-y-5">
             <flux:heading size="lg">{{ __('Record payment') }}</flux:heading>
-            <flux:text>{{ __('Still owed: :amount', ['amount' => Money::format($balance)]) }}</flux:text>
+            @if ($balance > 0)
+                <flux:text>{{ __('Still owed: :amount', ['amount' => Money::format($balance)]) }}</flux:text>
+            @else
+                <flux:text>{{ __('This debt was written off. If the customer pays after all, up to :amount, the payment takes back that much of the write-off.', ['amount' => Money::format($writtenOff)]) }}</flux:text>
+            @endif
             <flux:input inputmode="numeric" wire:model="amount" :label="__('Amount')" required autofocus />
-            <flux:input type="date" wire:model="paidOn" :label="__('Date')" :max="now()->toDateString()" />
+            <flux:input type="date" wire:model="paidOn" :label="__('Date')" :min="$minDate" :max="now()->toDateString()" />
+            <flux:error name="occurred_on" />
             <flux:textarea wire:model="paymentNotes" :label="__('Notes')" rows="2" />
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
@@ -291,7 +303,8 @@ new #[Title('Sale')] class extends Component {
                     <flux:input type="number" min="0" :max="$left" step="1" wire:model="returnQuantities.{{ $item->id }}" class="w-24" size="sm" placeholder="0" :aria-label="__('Quantity')" />
                 </div>
             @endforeach
-            <flux:input type="date" wire:model="returnedOn" :label="__('Date')" :max="now()->toDateString()" />
+            <flux:input type="date" wire:model="returnedOn" :label="__('Date')" :min="$minDate" :max="now()->toDateString()" />
+            <flux:error name="occurred_on" />
             <flux:textarea wire:model="returnNotes" :label="__('Notes')" rows="2" />
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>

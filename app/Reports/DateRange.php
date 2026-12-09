@@ -23,6 +23,13 @@ final readonly class DateRange
         return new self($today->startOfMonth(), $today);
     }
 
+    public static function today(): self
+    {
+        $today = CarbonImmutable::today();
+
+        return new self($today, $today);
+    }
+
     /**
      * Anything missing or not a real "Y-m-d" date falls back to this month;
      * a range given backwards is turned around.

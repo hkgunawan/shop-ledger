@@ -2,6 +2,7 @@
 
 use App\Actions\Cash\RecordCashEntry;
 use App\Actions\Cash\VoidCashEntry;
+use App\Enums\Ability;
 use App\Enums\CashEntryKind;
 use App\Livewire\PeriodPage;
 use App\Models\CashEntry;
@@ -9,10 +10,16 @@ use App\Reports\CashBook;
 use App\Support\Money;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 
+/*
+| A cashier sees today only: enough to check the drawer at closing time.
+| Earlier days (the owner's withdrawals, wages, what suppliers were paid)
+| are for the owner, whatever dates the address bar asks for.
+*/
 new #[Title('Cash book')] class extends PeriodPage {
     public string $kind = 'expense';
 
@@ -38,7 +45,12 @@ new #[Title('Cash book')] class extends PeriodPage {
     #[Computed]
     public function book(): array
     {
-        return app(CashBook::class)->handle($this->range);
+        return app(CashBook::class)->handle($this->range, linkPurchases: Gate::allows(Ability::Buy->value));
+    }
+
+    protected function todayOnly(): bool
+    {
+        return Gate::denies(Ability::ViewCashHistory->value);
     }
 
     /**
@@ -101,7 +113,11 @@ new #[Title('Cash book')] class extends PeriodPage {
         </x-slot:actions>
     </x-page-header>
 
-    <x-date-range class="mb-6" />
+    @can('view-cash-history')
+        <x-date-range class="mb-6" />
+    @else
+        <flux:text class="mb-6">{{ __('Today only, to check the drawer. Earlier days are for the owner.') }}</flux:text>
+    @endcan
 
     <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <flux:card><flux:subheading>{{ __('Opening balance') }}</flux:subheading><flux:heading size="lg" class="mt-1 tabular-nums">@money($book['opening'])</flux:heading></flux:card>

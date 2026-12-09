@@ -18,6 +18,16 @@ enum Ability: string
     case AdjustStock = 'adjust-stock';
     case ManageCash = 'manage-cash';
     case ViewCashBook = 'view-cash-book';
+
+    /** See the cash book for days before today. A cashier only sees today's, to check the drawer. */
+    case ViewCashHistory = 'view-cash-history';
+
+    /** Date a sale, payment or return further back than the cashier limit allows. */
+    case Backdate = 'backdate';
+
+    /** Take more off a sale line than the cashier limit allows, up to the whole line. */
+    case GiveAnyDiscount = 'give-any-discount';
+
     case ViewReports = 'view-reports';
     case ManageSettings = 'manage-settings';
 }

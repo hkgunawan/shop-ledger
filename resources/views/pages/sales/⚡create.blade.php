@@ -5,6 +5,7 @@ use App\Enums\PaymentType;
 use App\Enums\PriceTier;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Support\CashierLimits;
 use App\Support\Money;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
@@ -85,6 +86,12 @@ new #[Title('New sale')] class extends Component {
     public function tier(): PriceTier
     {
         return PriceTier::for($this->customerId !== '', PaymentType::tryFrom($this->paymentType) ?? PaymentType::Cash);
+    }
+
+    #[Computed]
+    public function limits(): CashierLimits
+    {
+        return CashierLimits::current();
     }
 
     public function add(int $productId): void
@@ -205,7 +212,8 @@ new #[Title('New sale')] class extends Component {
                 @endif
             </div>
 
-            <flux:error name="items" />
+            {{-- Only "add a product" here: an error on a line shows on that line, not twice. --}}
+            <flux:error name="items" :nested="false" />
 
             <flux:table>
                 <flux:table.columns>
@@ -228,11 +236,11 @@ new #[Title('New sale')] class extends Component {
                             <flux:table.cell align="end" class="tabular-nums max-sm:hidden">@money($product?->priceFor($this->tier))</flux:table.cell>
                             <flux:table.cell>
                                 <flux:input type="number" min="1" step="1" wire:model.live.debounce.300ms="lines.{{ $index }}.quantity" class="w-16 sm:w-24" size="sm" :aria-label="__('Quantity')" />
-                                <flux:error :name="'items.'.$index.'.quantity'" />
+                                <flux:error :name="'items.'.$index.'.quantity'" class="max-w-44 whitespace-normal" />
                             </flux:table.cell>
                             <flux:table.cell>
                                 <flux:input inputmode="numeric" wire:model.live.debounce.300ms="lines.{{ $index }}.discount" class="w-24 sm:w-32" size="sm" placeholder="0" :aria-label="__('Discount')" />
-                                <flux:error :name="'items.'.$index.'.discount'" />
+                                <flux:error :name="'items.'.$index.'.discount'" class="max-w-44 whitespace-normal" />
                             </flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums font-medium">@money($this->lineTotal($line))</flux:table.cell>
                             <flux:table.cell align="end">
@@ -246,6 +254,14 @@ new #[Title('New sale')] class extends Component {
                     @endforelse
                 </flux:table.rows>
             </flux:table>
+
+            @cannot('give-any-discount')
+                <flux:text class="text-xs">
+                    {{ $this->limits->discountPercent === 0
+                        ? __('Only the owner can give a discount.')
+                        : __('You can take up to :percent% off each line.', ['percent' => $this->limits->discountPercent]) }}
+                </flux:text>
+            @endcannot
         </div>
 
         <flux:card class="h-fit min-w-0 space-y-5">
@@ -263,7 +279,8 @@ new #[Title('New sale')] class extends Component {
             </flux:radio.group>
             <flux:error name="payment_type" />
 
-            <flux:input type="date" wire:model="occurredOn" :label="__('Date')" :max="now()->toDateString()" />
+            <flux:input type="date" wire:model="occurredOn" :label="__('Date')" :min="$this->limits->earliestDateFor(auth()->user())?->toDateString()" :max="now()->toDateString()" />
+            <flux:error name="occurred_on" />
 
             @if ($paymentType === 'credit')
                 <flux:input type="date" wire:model="dueOn" :label="__('Due date')" />

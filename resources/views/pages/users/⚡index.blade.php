@@ -85,7 +85,7 @@ new #[Title('Staff accounts')] class extends Component {
 }; ?>
 
 <div class="max-w-4xl">
-    <x-page-header :title="__('Staff accounts')" :subtitle="__('Owners see everything. Admins look after products, customers, suppliers and accounts. Cashiers sell and see the cash book.')">
+    <x-page-header :title="__('Staff accounts')" :subtitle="__('Owners see everything. Admins look after products, customers, suppliers and accounts. Cashiers sell, within the limits on the shop details page, and see today\'s cash book.')">
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" wire:click="edit">{{ __('New account') }}</flux:button>
         </x-slot:actions>

@@ -28,6 +28,7 @@ use App\Reports\CashBook;
 use App\Support\Demo;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use RuntimeException;
@@ -46,6 +47,9 @@ class DemoSeeder extends Seeder
     private User $owner;
 
     private User $cashier;
+
+    /** The real today: the clock is moved through the past while the days are entered. */
+    private CarbonImmutable $today;
 
     private Randomizer $random;
 
@@ -69,22 +73,34 @@ class DemoSeeder extends Seeder
         $this->staff();
         [$products, $suppliers] = $this->catalog();
         $customers = $this->customers();
-        $start = CarbonImmutable::today()->subDays(self::DAYS);
+        $this->today = CarbonImmutable::today();
+        $start = $this->today->subDays(self::DAYS);
 
-        app(RecordCashEntry::class)->handle($this->owner, ['occurred_on' => $start->toDateString(), 'kind' => CashEntryKind::OwnerIn->value, 'amount' => 20_000_000, 'description' => 'Modal awal']);
+        // Each day is entered on that day, as the shop would enter it: the
+        // clock is set to the day, so a cashier's sales pass the limit on how
+        // far back a cashier may date them. Whatever clock was set before
+        // (a test's) comes back afterwards.
+        $clock = Carbon::getTestNow();
 
-        $this->openingPurchases($products, $suppliers, $start);
+        try {
+            Carbon::setTestNow($start);
+            app(RecordCashEntry::class)->handle($this->owner, ['occurred_on' => $start->toDateString(), 'kind' => CashEntryKind::OwnerIn->value, 'amount' => 20_000_000, 'description' => 'Modal awal']);
+            $this->openingPurchases($products, $suppliers, $start);
 
-        for ($day = $start->addDay(); $day->lessThanOrEqualTo(CarbonImmutable::today()); $day = $day->addDay()) {
-            $this->sellFor($day, $products, $customers);
-            $this->collectPayments($day);
-            $this->payExpenses($day);
+            for ($day = $start->addDay(); $day->lessThanOrEqualTo($this->today); $day = $day->addDay()) {
+                Carbon::setTestNow($day);
+                $this->sellFor($day, $products, $customers);
+                $this->collectPayments($day);
+                $this->payExpenses($day);
 
-            if ($day->isMonday()) {
-                $this->restock($day, $products, $suppliers);
+                if ($day->isMonday()) {
+                    $this->restock($day, $products, $suppliers);
+                }
+
+                $this->paySuppliers($day);
             }
-
-            $this->paySuppliers($day);
+        } finally {
+            Carbon::setTestNow($clock);
         }
 
         $this->specialCases();
@@ -243,7 +259,7 @@ class DemoSeeder extends Seeder
         $count = $day->isSunday() ? $this->random->getInt(0, 2) : $this->random->getInt(1, 5);
 
         // Whoever opens the demo sees today's sales, whatever day it is.
-        if ($day->isToday()) {
+        if ($day->equalTo($this->today)) {
             $count = max(3, $count);
         }
 

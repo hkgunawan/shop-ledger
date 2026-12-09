@@ -7,6 +7,7 @@ use App\Enums\SupplierPaymentType;
 use App\Models\Purchase;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Rules\WithinBackdateLimit;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ final class RecordSupplierPayment
         /** @var array{amount: int, occurred_on: string, notes: string|null} $data */
         $data = Validator::make($input, [
             'amount' => ['required', 'integer', 'min:1'],
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$purchase->occurred_on->toDateString()],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.$purchase->occurred_on->toDateString(), new WithinBackdateLimit($by)],
             'notes' => ['nullable', 'string', 'max:1000'],
         ])->validate();
 

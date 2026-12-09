@@ -2,6 +2,7 @@
 
 use App\Enums\Ability;
 use App\Models\Setting;
+use App\Support\CashierLimits;
 use App\Support\Demo;
 use App\Support\ShopProfile;
 use Flux\Flux;
@@ -18,6 +19,10 @@ new #[Title('Shop details')] class extends Component {
 
     public string $receiptFooter = '';
 
+    public string $discountPercent = '';
+
+    public string $daysBack = '';
+
     public function mount(): void
     {
         $shop = ShopProfile::current();
@@ -26,6 +31,11 @@ new #[Title('Shop details')] class extends Component {
         $this->shopAddress = (string) $shop->address;
         $this->shopPhone = (string) $shop->phone;
         $this->receiptFooter = (string) $shop->receiptFooter;
+
+        $limits = CashierLimits::current();
+
+        $this->discountPercent = (string) $limits->discountPercent;
+        $this->daysBack = (string) $limits->daysBack;
     }
 
     public function save(): void
@@ -50,6 +60,24 @@ new #[Title('Shop details')] class extends Component {
 
         Flux::toast(variant: 'success', text: __('Shop details saved.'));
     }
+
+    public function saveLimits(): void
+    {
+        Gate::authorize(Ability::ManageSettings->value);
+
+        if (Demo::refuses()) {
+            return;
+        }
+
+        $data = $this->validate([
+            'discountPercent' => ['required', 'integer', 'min:0', 'max:100'],
+            'daysBack' => ['required', 'integer', 'min:0', 'max:'.CashierLimits::MAX_DAYS_BACK],
+        ]);
+
+        CashierLimits::save((int) $data['discountPercent'], (int) $data['daysBack']);
+
+        Flux::toast(variant: 'success', text: __('Cashier limits saved.'));
+    }
 }; ?>
 
 <div class="max-w-xl">
@@ -68,4 +96,17 @@ new #[Title('Shop details')] class extends Component {
             <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
         </fieldset>
     </form>
+
+    <section class="mt-12">
+        <flux:heading size="lg">{{ __('Limits for cashiers') }}</flux:heading>
+        <flux:text class="mt-1 mb-5">{{ __('The owner is never limited.') }}</flux:text>
+
+        <form wire:submit="saveLimits">
+            <fieldset @disabled(\App\Support\Demo::enabled()) class="min-w-0 space-y-5">
+                <flux:input type="number" min="0" max="100" step="1" wire:model="discountPercent" :label="__('Biggest discount on one line (%)')" :description="__('0 means only the owner can give a discount.')" required />
+                <flux:input type="number" min="0" :max="CashierLimits::MAX_DAYS_BACK" step="1" wire:model="daysBack" :label="__('How many days back a sale, payment or return may be dated')" :description="__('1 lets yesterday\'s paper notes be typed in today. 0 means today only.')" required />
+                <flux:button type="submit" variant="primary">{{ __('Save limits') }}</flux:button>
+            </fieldset>
+        </form>
+    </section>
 </div>

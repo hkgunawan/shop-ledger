@@ -24,19 +24,23 @@ use Illuminate\Support\Collection;
  * Fixes three 2018 bugs: hand-typed income and expenses always show (they
  * used to be dropped by a join on users); write-offs and return offsets are
  * not cash, so they are left out; and a return on a credit purchase only
- * counts the part that came back as cash.
+ * counts the part that came back as cash. Money a customer pays after a
+ * write-off is real cash, so it is in.
  */
 final class CashBook
 {
     /**
+     * $linkPurchases: false for a reader who can't open purchases (a
+     * cashier), so their lines show without a link to a page that refuses.
+     *
      * @return array{opening: int, lines: Collection<int, CashBookLine>, total_in: int, total_out: int, closing: int}
      */
-    public function handle(DateRange $range): array
+    public function handle(DateRange $range, bool $linkPurchases = true): array
     {
         $opening = $this->balanceBefore($range->from);
 
         $balance = $opening;
-        $lines = $this->lines($range)
+        $lines = $this->lines($range, $linkPurchases)
             ->sortBy([
                 fn (CashBookLine $a, CashBookLine $b) => $a->date <=> $b->date,
                 fn (CashBookLine $a, CashBookLine $b) => $a->enteredAt <=> $b->enteredAt,
@@ -70,7 +74,7 @@ final class CashBook
         $before = fn (Builder $query): Builder => $query->where('occurred_on', '<', $day->toDateString());
 
         $in = (int) $before(Sale::query()->notVoided()->where('payment_type', PaymentType::Cash))->sum('total')
-            + (int) $before(CustomerPayment::query()->where('type', CustomerPaymentType::Payment))->sum('amount')
+            + (int) $before(CustomerPayment::query()->whereIn('type', CustomerPaymentType::cash()))->sum('amount')
             + (int) $before(PurchaseReturn::query())->sum('refund_amount')
             + (int) $before(CashEntry::query()->notVoided()->whereIn('kind', [CashEntryKind::Income, CashEntryKind::OwnerIn]))->sum('amount');
 
@@ -85,10 +89,11 @@ final class CashBook
     /**
      * @return Collection<int, CashBookLine>
      */
-    private function lines(DateRange $range): Collection
+    private function lines(DateRange $range, bool $linkPurchases): Collection
     {
         $bounds = $range->bounds();
         $walkIn = __('walk-in buyer');
+        $purchaseUrl = fn (int $purchaseId): ?string => $linkPurchases ? route('purchases.show', $purchaseId) : null;
 
         $cashSales = Sale::query()->notVoided()->where('payment_type', PaymentType::Cash)
             ->whereBetween('occurred_on', $bounds)->with('customer')->get()
@@ -101,12 +106,14 @@ final class CashBook
                 url: route('sales.show', $sale),
             ));
 
-        $customerPayments = CustomerPayment::query()->where('type', CustomerPaymentType::Payment)
+        $customerPayments = CustomerPayment::query()->whereIn('type', CustomerPaymentType::cash())
             ->whereBetween('occurred_on', $bounds)->with('sale.customer')->get()
             ->map(fn (CustomerPayment $payment) => new CashBookLine(
                 $payment->occurred_on,
                 $payment->created_at ?? $payment->occurred_on,
-                __('Payment from :customer for :number', ['customer' => $payment->sale->customer->name ?? $walkIn, 'number' => $payment->sale->number()]),
+                $payment->type === CustomerPaymentType::Recovery
+                    ? __('Payment after write-off from :customer for :number', ['customer' => $payment->sale->customer->name ?? $walkIn, 'number' => $payment->sale->number()])
+                    : __('Payment from :customer for :number', ['customer' => $payment->sale->customer->name ?? $walkIn, 'number' => $payment->sale->number()]),
                 in: $payment->amount,
                 out: 0,
                 url: route('sales.show', $payment->sale_id),
@@ -131,7 +138,7 @@ final class CashBook
                 __('Cash purchase :number from :supplier', ['number' => $purchase->number(), 'supplier' => $purchase->supplier->name]),
                 in: 0,
                 out: $purchase->total,
-                url: route('purchases.show', $purchase),
+                url: $purchaseUrl($purchase->id),
             ));
 
         $supplierPayments = SupplierPayment::query()->where('type', SupplierPaymentType::Payment)
@@ -142,7 +149,7 @@ final class CashBook
                 __('Payment to :supplier for :number', ['supplier' => $payment->purchase->supplier->name, 'number' => $payment->purchase->number()]),
                 in: 0,
                 out: $payment->amount,
-                url: route('purchases.show', $payment->purchase_id),
+                url: $purchaseUrl($payment->purchase_id),
             ));
 
         $purchaseRefunds = PurchaseReturn::query()->where('refund_amount', '>', 0)
@@ -153,7 +160,7 @@ final class CashBook
                 __('Money back from :supplier for a return on :number', ['supplier' => $return->purchase->supplier->name, 'number' => $return->purchase->number()]),
                 in: $return->refund_amount,
                 out: 0,
-                url: route('purchases.show', $return->purchase_id),
+                url: $purchaseUrl($return->purchase_id),
             ));
 
         $entries = CashEntry::query()->notVoided()

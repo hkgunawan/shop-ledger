@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\User;
+use App\Rules\WithinBackdateLimit;
 use App\Services\Inventory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ final class RecordPurchase
         $data = Validator::make($input, [
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->whereNull('archived_at')],
             'payment_type' => ['required', Rule::enum(PaymentType::class)],
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', new WithinBackdateLimit($by)],
             'due_on' => ['nullable', 'required_if:payment_type,credit', 'date_format:Y-m-d', 'after_or_equal:occurred_on'],
             'supplier_invoice_no' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:1000'],

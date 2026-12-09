@@ -84,11 +84,27 @@ class Sale extends Model
     }
 
     /**
+     * What settles the debt: payments, write-offs and amounts a return took
+     * off it. Every balance is worked out from these. Money paid after a
+     * write-off is in recoveries() instead: the write-off already settled
+     * the debt.
+     *
      * @return HasMany<CustomerPayment, $this>
      */
     public function payments(): HasMany
     {
-        return $this->hasMany(CustomerPayment::class);
+        return $this->hasMany(CustomerPayment::class)->whereIn('type', CustomerPaymentType::settling());
+    }
+
+    /**
+     * Money the customer paid after the debt was written off: real cash,
+     * and it takes back that much of the write-off.
+     *
+     * @return HasMany<CustomerPayment, $this>
+     */
+    public function recoveries(): HasMany
+    {
+        return $this->hasMany(CustomerPayment::class)->where('type', CustomerPaymentType::Recovery);
     }
 
     /**
@@ -140,15 +156,17 @@ class Sale extends Model
     }
 
     /**
-     * What was written off and not yet taken back by a return, read fresh
-     * from the database. balance() counts a write-off as settled, but the
-     * customer never paid it, so a return must never pay it out in cash.
+     * What was written off and not yet taken back by a return or a later
+     * payment, read fresh from the database. balance() counts a write-off as
+     * settled, but the customer never paid it, so a return must never pay it
+     * out in cash.
      */
     public function writtenOff(): int
     {
         $writtenOff = (int) $this->payments()->where('type', CustomerPaymentType::WriteOff)->sum('amount');
+        $takenBack = (int) $this->returns()->sum('write_off_reversed') + (int) $this->recoveries()->sum('amount');
 
-        return max(0, $writtenOff - (int) $this->returns()->sum('write_off_reversed'));
+        return max(0, $writtenOff - $takenBack);
     }
 
     /**
