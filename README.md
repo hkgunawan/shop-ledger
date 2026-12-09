@@ -1,4 +1,4 @@
-# Toko Ledger
+# Shop Ledger
 
 Sales, stock, credit and cash records for a small shop: a counter screen with receipts, debts both ways, returns, stock cards and the reports an owner checks at the end of the day.
 

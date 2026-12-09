@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "hkgunawan/toko-ledger",
+    "name": "hkgunawan/shop-ledger",
     "type": "project",
     "description": "Sales, stock, credit and cash book for a small shop.",
     "keywords": [

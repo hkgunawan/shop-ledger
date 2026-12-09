@@ -8,7 +8,7 @@ use Symfony\Component\Process\Process;
 // SQLite's default (DEFERRED) the second cashier got "database is locked".
 // Two real PHP processes share one database file here, as two devices would.
 test('two cashiers selling the last bag at the same moment get one sale and one clear message', function () {
-    $database = tempnam(sys_get_temp_dir(), 'toko-race-');
+    $database = tempnam(sys_get_temp_dir(), 'shop-ledger-race-');
     $run = fn (string ...$command) => new Process([PHP_BINARY, ...$command], base_path(), ['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database], timeout: 60);
 
     try {
