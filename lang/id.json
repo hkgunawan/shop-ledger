@@ -437,5 +437,6 @@
     "Photo upload is turned off in the demo.": "Unggah foto dimatikan di demo.",
 
     "What is on the shelf right now. The count is dated today.": "Jumlah yang ada di rak saat ini. Hitungan dicatat dengan tanggal hari ini.",
-    "Written-off debts taken back by returns": "Penghapusan piutang yang batal karena retur"
+    "Written-off debts taken back by returns": "Penghapusan piutang yang batal karena retur",
+    "Passkeys only work over https, or on the computer that runs Shop Ledger.": "Passkey hanya bisa dipakai lewat https, atau di komputer yang menjalankan Shop Ledger."
 }

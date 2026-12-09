@@ -106,15 +106,17 @@ composer test   # Pint, Larastan (level 7), then the Pest tests
 ## Using it in a real shop
 
 1. Install it as above, but skip the demo data. The seeder refuses to run on a database that already has users.
-2. For Indonesian by default, set `APP_LOCALE=id` in `.env`. Each person can still switch language under Settings → Profile.
-3. Create the first owner. The command asks for the password twice:
+2. In `.env`, set `APP_ENV=production` and `APP_DEBUG=false`. With debug on, an error page shows code, file paths and request details to anyone on the shop's network. For Indonesian by default, also set `APP_LOCALE=id`. Each person can still switch language under Settings → Profile.
+3. Run `php artisan optimize`. It caches the settings, routes and pages, so run it again after every update and every change to `.env`.
+4. Create the first owner. The command asks for the password twice:
 
    ```bash
    php artisan shop:owner budi "Budi Santoso"
    ```
 
-4. Fill in **Shop details** (printed on every receipt), then add staff accounts, categories and products with their opening stock.
-5. **Backups.** `php artisan shop:backup` writes a copy of the database to `storage/app/backups/` and keeps the newest 30. It runs every day at 20:00 while Laravel's scheduler is running: either keep `php artisan schedule:work` open, or have cron (or Windows Task Scheduler) run `php artisan schedule:run` every minute. Copy the backups to another machine or a synced cloud folder too. A backup on the same disk is lost with the disk.
+5. Fill in **Shop details** (printed on every receipt), then add staff accounts, categories and products with their opening stock.
+6. **Backups.** `php artisan shop:backup` writes a copy of the database to `storage/app/backups/` and keeps the newest 30. It runs every day at 20:00 while Laravel's scheduler is running: either keep `php artisan schedule:work` open, or have cron (or Windows Task Scheduler) run `php artisan schedule:run` every minute. Copy the backups to another machine or a synced cloud folder too. A backup on the same disk is lost with the disk.
+7. **Restoring a backup.** Stop the app and the scheduler. Move `database/database.sqlite` to a safe folder, together with `database.sqlite-wal` and `database.sqlite-shm` if they are there: they belong to it, and left behind they would be applied to the restored copy. Copy the backup to `database/database.sqlite`, then start the app again.
 
 ## Credits
 

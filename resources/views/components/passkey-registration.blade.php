@@ -65,7 +65,12 @@
         },
     }"
 >
-    <template x-if="!supported">
+    {{-- Browsers offer passkeys only on https or on the computer itself (localhost).
+         A phone opening the shop PC's local address over plain http gets none. --}}
+    <template x-if="!supported && !window.isSecureContext">
+        <flux:text>{{ __('Passkeys only work over https, or on the computer that runs Shop Ledger.') }}</flux:text>
+    </template>
+    <template x-if="!supported && window.isSecureContext">
         <flux:text>{{ __('Passkeys are not supported in this browser.') }}</flux:text>
     </template>
 
