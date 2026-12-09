@@ -411,7 +411,7 @@ class DemoSeeder extends Seeder
 
         $counted = Product::query()->where('stock', '>', 2)->orderBy('id')->first();
         if ($counted !== null) {
-            app(CountStock::class)->handle($this->owner, $counted, ['counted_quantity' => $counted->stock - 1, 'occurred_on' => $today, 'notes' => 'Satu karung sobek']);
+            app(CountStock::class)->handle($this->owner, $counted, ['counted_quantity' => $counted->stock - 1, 'notes' => 'Satu karung sobek']);
         }
     }
 

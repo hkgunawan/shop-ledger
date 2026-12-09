@@ -21,8 +21,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * A customer brings goods back. The goods go back into stock at the cost
- * they left at; the value first lowers what the customer still owes, and
- * only the rest is paid back in cash.
+ * they left at. The value first lowers what the customer still owes, then
+ * takes back any debt the owner wrote off, and only the rest is paid back
+ * in cash: never more than the customer really paid.
  *
  * A line can be returned up to what was sold minus what came back before,
  * whatever the stock is now.
@@ -99,6 +100,9 @@ final class RecordSaleReturn
             $occurredOn = CarbonImmutable::parse($data['occurred_on'])->startOfDay();
             $total = array_sum(array_column($lines, 2));
             $offset = $sale->isCredit() ? min($total, $sale->balance()) : 0;
+            // After a write-off nothing is left owing, but the written-off part
+            // was never paid: it comes back as a smaller write-off, not as cash.
+            $writeOffReversed = $sale->isCredit() ? min($total - $offset, $sale->writtenOff()) : 0;
 
             $saleReturn = new SaleReturn;
             $saleReturn->sale_id = $sale->id;
@@ -106,7 +110,8 @@ final class RecordSaleReturn
             $saleReturn->occurred_on = $occurredOn;
             $saleReturn->total = $total;
             $saleReturn->offset_amount = $offset;
-            $saleReturn->refund_amount = $total - $offset;
+            $saleReturn->write_off_reversed = $writeOffReversed;
+            $saleReturn->refund_amount = $total - $offset - $writeOffReversed;
             $saleReturn->notes = $data['notes'] ?? null;
             $saleReturn->save();
 

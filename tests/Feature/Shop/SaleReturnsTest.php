@@ -3,10 +3,14 @@
 use App\Actions\Purchases\RecordPurchase;
 use App\Actions\Sales\RecordCustomerPayment;
 use App\Actions\Sales\VoidSale;
+use App\Actions\Sales\WriteOffSale;
 use App\Enums\CustomerPaymentType;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Supplier;
+use App\Reports\CashBook;
+use App\Reports\DateRange;
+use App\Reports\ProfitAndLoss;
 
 beforeEach(function () {
     $this->owner = owner();
@@ -113,4 +117,42 @@ test('a voided sale cannot take returns', function () {
 
     expect(validationErrors(fn () => returnSale($this->cashier, $sale, [['sale_item_id' => $sale->items->first()->id, 'quantity' => 1]])))
         ->toHaveKey('items');
+});
+
+test('goods returned after a write-off take back the write-off, and no cash is paid out', function () {
+    // 2 × 11 000 on credit, nothing paid, the owner writes the debt off, then the goods come back.
+    $sale = sellOnCredit($this->cashier, $this->customer, [($this->line)(2)]);
+    app(WriteOffSale::class)->handle($this->owner, $sale, ['reason' => 'Customer moved away', 'occurred_on' => ymd()]);
+
+    $return = returnSale($this->cashier, $sale, [['sale_item_id' => $sale->items->first()->id, 'quantity' => 2]]);
+
+    $today = DateRange::fromInput(ymd(), ymd());
+    $profit = app(ProfitAndLoss::class)->handle($today);
+
+    expect($return->total)->toBe(22_000)
+        ->and($return->offset_amount)->toBe(0)
+        ->and($return->write_off_reversed)->toBe(22_000)
+        ->and($return->refund_amount)->toBe(0)
+        ->and(app(CashBook::class)->handle($today)['closing'])->toBe(0)
+        ->and($profit['write_offs_reversed'])->toBe(22_000)
+        // The goods came back and no money moved: nothing was gained or lost.
+        ->and($profit['net_profit'])->toBe(0)
+        ->and($sale->refresh()->balance())->toBe(0)
+        ->and($sale->writtenOff())->toBe(0);
+});
+
+test('after a write-off, cash comes back only for what the customer really paid', function () {
+    $sale = sellOnCredit($this->cashier, $this->customer, [($this->line)(4)]); // 44 000
+    app(RecordCustomerPayment::class)->handle($this->cashier, $sale, ['amount' => 10_000, 'occurred_on' => ymd()]);
+    app(WriteOffSale::class)->handle($this->owner, $sale, ['reason' => 'Gave up on the rest', 'occurred_on' => ymd()]); // 34 000
+    $itemId = $sale->items->first()->id;
+
+    // Half comes back: it all goes against the write-off.
+    $first = returnSale($this->cashier, $sale, [['sale_item_id' => $itemId, 'quantity' => 2]]);
+    // The other half: the rest of the write-off, then the 10 000 really paid, in cash.
+    $second = returnSale($this->cashier, $sale, [['sale_item_id' => $itemId, 'quantity' => 2]]);
+
+    expect([$first->write_off_reversed, $first->refund_amount])->toBe([22_000, 0])
+        ->and([$second->write_off_reversed, $second->refund_amount])->toBe([12_000, 10_000])
+        ->and($sale->refresh()->writtenOff())->toBe(0);
 });

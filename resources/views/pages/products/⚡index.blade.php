@@ -31,8 +31,6 @@ new #[Title('Products')] class extends Component {
 
     public string $countedQuantity = '';
 
-    public string $countedOn = '';
-
     public string $countNotes = '';
 
     public function updated(string $property): void
@@ -89,7 +87,6 @@ new #[Title('Products')] class extends Component {
 
         $this->countingId = $product->id;
         $this->countedQuantity = (string) $product->stock;
-        $this->countedOn = now()->toDateString();
         $this->countNotes = '';
 
         Flux::modal('count')->show();
@@ -102,7 +99,6 @@ new #[Title('Products')] class extends Component {
 
         $movement = $action->handle(auth()->user(), $product, [
             'counted_quantity' => $this->countedQuantity,
-            'occurred_on' => $this->countedOn,
             'notes' => $this->countNotes,
         ]);
 
@@ -207,10 +203,8 @@ new #[Title('Products')] class extends Component {
                 @if ($this->counting)
                     <flux:text>{{ __(':name — the system says :count :unit.', ['name' => $this->counting->name, 'count' => $this->counting->stock, 'unit' => $this->counting->unit]) }}</flux:text>
                 @endif
-                <flux:input type="number" min="0" step="1" wire:model="countedQuantity" :label="__('Counted on the shelf')" required />
+                <flux:input type="number" min="0" step="1" wire:model="countedQuantity" :label="__('Counted on the shelf')" :description="__('What is on the shelf right now. The count is dated today.')" required />
                 <flux:error name="counted_quantity" />
-                <flux:input type="date" wire:model="countedOn" :label="__('Date')" :max="now()->toDateString()" />
-                <flux:error name="occurred_on" />
                 <flux:input wire:model="countNotes" :label="__('Reason for any difference')" :placeholder="__('e.g. one bag torn, monthly count')" required />
                 <flux:error name="notes" />
                 <div class="flex justify-end gap-2">

@@ -104,7 +104,7 @@ test('profit and loss counts discounts, returns, their cost, other income, expen
     ($this->cash)(CashEntryKind::Expense, 2_000, 'Electricity');
     ($this->cash)(CashEntryKind::OwnerOut, 50_000, 'Taken home');                       // not an expense
     ($this->cash)(CashEntryKind::OwnerIn, 70_000, 'Capital');                           // not income
-    app(CountStock::class)->handle($this->owner, $this->product, ['counted_quantity' => 45, 'occurred_on' => ymd(), 'notes' => 'One bag torn']); // −1 × 7 000
+    app(CountStock::class)->handle($this->owner, $this->product, ['counted_quantity' => 45, 'notes' => 'One bag torn']); // −1 × 7 000
 
     $report = app(ProfitAndLoss::class)->handle(DateRange::thisMonth());
 
@@ -120,6 +120,7 @@ test('profit and loss counts discounts, returns, their cost, other income, expen
         'other_income' => 5_000,
         'expenses' => 2_000,
         'write_offs' => 22_000,
+        'write_offs_reversed' => 0,
         'stock_adjustments' => -7_000,
         'net_profit' => -12_666,
     ]);

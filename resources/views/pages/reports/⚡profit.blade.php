@@ -40,6 +40,9 @@ new #[Title('Profit and loss')] class extends PeriodPage {
         <x-report-line :label="__('Other income')" :amount="$r['other_income']" muted />
         <x-report-line :label="__('Expenses')" :amount="-$r['expenses']" muted />
         <x-report-line :label="__('Debts written off')" :amount="-$r['write_offs']" muted />
+        @if ($r['write_offs_reversed'] > 0)
+            <x-report-line :label="__('Written-off debts taken back by returns')" :amount="$r['write_offs_reversed']" muted />
+        @endif
         <x-report-line :label="__('Stock counts (found or lost)')" :amount="$r['stock_adjustments']" muted />
 
         <flux:separator class="my-2" />

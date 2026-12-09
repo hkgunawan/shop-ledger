@@ -17,22 +17,24 @@ use Illuminate\Support\Facades\Validator;
  * Stock count ("stock opname"): the owner enters what is really on the shelf.
  * The difference is booked at today's average cost, with a reason. Stock is
  * never typed straight into the product form.
+ *
+ * A count is always dated today. The difference is taken from today's stock,
+ * so a count typed in days later, after more sales, would invent goods.
  */
 final class CountStock
 {
     public function __construct(private readonly Inventory $inventory) {}
 
     /**
-     * @param  array<string, mixed>  $input  counted_quantity, occurred_on, notes
+     * @param  array<string, mixed>  $input  counted_quantity, notes
      */
     public function handle(User $by, Product $product, array $input): ?StockMovement
     {
         Gate::forUser($by)->authorize(Ability::AdjustStock->value);
 
-        /** @var array{counted_quantity: int, occurred_on: string, notes: string} $data */
+        /** @var array{counted_quantity: int, notes: string} $data */
         $data = Validator::make($input, [
             'counted_quantity' => ['required', 'integer', 'min:0', 'max:100000000'],
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'notes' => ['required', 'string', 'min:3', 'max:255'],
         ])->validate();
 
@@ -40,7 +42,7 @@ final class CountStock
             /** @var Product $product */
             $product = $this->inventory->lock([$product->id])->first();
             $difference = (int) $data['counted_quantity'] - $product->stock;
-            $occurredOn = CarbonImmutable::parse($data['occurred_on'])->startOfDay();
+            $occurredOn = CarbonImmutable::today();
 
             if ($difference === 0) {
                 return null;

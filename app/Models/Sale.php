@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\DateOnly;
+use App\Enums\CustomerPaymentType;
 use App\Enums\PaymentType;
 use App\Enums\PriceTier;
 use Carbon\CarbonImmutable;
@@ -136,6 +137,18 @@ class Sale extends Model
             : (int) $this->payments()->sum('amount');
 
         return max(0, $this->total - $paid);
+    }
+
+    /**
+     * What was written off and not yet taken back by a return, read fresh
+     * from the database. balance() counts a write-off as settled, but the
+     * customer never paid it, so a return must never pay it out in cash.
+     */
+    public function writtenOff(): int
+    {
+        $writtenOff = (int) $this->payments()->where('type', CustomerPaymentType::WriteOff)->sum('amount');
+
+        return max(0, $writtenOff - (int) $this->returns()->sum('write_off_reversed'));
     }
 
     /**

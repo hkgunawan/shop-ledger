@@ -224,7 +224,8 @@ new #[Title('Sale')] class extends Component {
                                     <flux:table.cell class="whitespace-normal">
                                         {{ $return->items->map(fn ($item) => $item->quantity.' × '.$item->product->name)->implode(', ') }}
                                     </flux:table.cell>
-                                    <flux:table.cell align="end" class="tabular-nums">@money($return->offset_amount)</flux:table.cell>
+                                    {{-- Off the debt: what was still owed, plus any written-off debt the goods took back. --}}
+                                    <flux:table.cell align="end" class="tabular-nums">@money($return->offset_amount + $return->write_off_reversed)</flux:table.cell>
                                     <flux:table.cell align="end" class="tabular-nums">@money($return->refund_amount)</flux:table.cell>
                                 </flux:table.row>
                             @endforeach
