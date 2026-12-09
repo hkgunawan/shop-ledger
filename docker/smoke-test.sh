@@ -41,7 +41,8 @@ printf '%s\n' "$dashboard" | grep -Eq 'data-test="sales-today-count"[^>]*>[[:spa
 # Every button and form talks to Livewire, at addresses made from the app key,
 # with component state signed by it. Plain pages work even when those break, so
 # send the dashboard's own state back with a refresh, as a button press would.
-script="$(find_in "$dashboard" '<script src="[^"]*/livewire.js[^"]*"' | cut -d '"' -f 2)"
+# livewire.js with APP_DEBUG=true, livewire.min.js without.
+script="$(find_in "$dashboard" '<script src="[^"]*/livewire[.a-z]*js[^"]*"' | cut -d '"' -f 2)"
 update="$(find_in "$dashboard" 'data-update-uri="[^"]*"' | cut -d '"' -f 2)"
 csrf="$(find_in "$dashboard" 'data-csrf="[^"]*"' | cut -d '"' -f 2)"
 # The state is HTML-escaped JSON on the page: unescape it, then quote it as a JSON string.
