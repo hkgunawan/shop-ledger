@@ -1,0 +1,35 @@
+name: demo
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build the demo image and sign in
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the demo image
+        run: docker build --tag shop-ledger-demo .
+
+      - name: Start it
+        run: docker run --detach --name demo --publish 8080:10000 shop-ledger-demo
+
+      - name: Sign in like a visitor
+        run: sh docker/smoke-test.sh http://localhost:8080
+
+      - name: Show the container's log
+        if: always()
+        run: docker logs demo

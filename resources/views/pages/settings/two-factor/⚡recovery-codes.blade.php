@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Demo;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -21,6 +22,10 @@ new class extends Component {
      */
     public function regenerateRecoveryCodes(GenerateNewRecoveryCodes $generateNewRecoveryCodes): void
     {
+        if (Demo::refuses()) {
+            return;
+        }
+
         $generateNewRecoveryCodes(auth()->user());
 
         $this->loadRecoveryCodes();

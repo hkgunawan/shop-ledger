@@ -7,6 +7,10 @@
 
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @demo
+            <flux:callout icon="information-circle" :text="__('Every demo login uses the password: :password', ['password' => config('demo.password')])" />
+        @enddemo
+
         <x-passkey-verify
             options-route="passkey.confirm-options"
             submit-route="passkey.confirm"

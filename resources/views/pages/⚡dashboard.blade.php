@@ -31,7 +31,7 @@ new #[Title('Dashboard')] class extends Component {
             <flux:card>
                 <flux:subheading>{{ __('Sales today') }}</flux:subheading>
                 <flux:heading size="xl" class="mt-1 tabular-nums">@money($today['total'])</flux:heading>
-                <flux:text class="mt-1">{{ trans_choice(':count sale|:count sales', $today['count']) }}</flux:text>
+                <flux:text class="mt-1" data-test="sales-today-count">{{ trans_choice(':count sale|:count sales', $today['count']) }}</flux:text>
             </flux:card>
         </div>
     @endcan
@@ -46,7 +46,8 @@ new #[Title('Dashboard')] class extends Component {
         <flux:callout icon="check-circle" color="green" :heading="__('Nothing needs your attention today.')" />
     @endif
 
-    <div class="grid gap-8 xl:grid-cols-2">
+    {{-- Side by side only on wide screens: at 1280 px the Indonesian tables were wider than half the page. --}}
+    <div class="grid gap-8 2xl:grid-cols-2">
         @if ($customerDebts->isNotEmpty())
             <section class="min-w-0">
                 <flux:heading size="lg" class="mb-2">{{ __('Customer debts due within :days days', ['days' => \App\Reports\Reminders::DAYS_AHEAD]) }}</flux:heading>

@@ -1,6 +1,8 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\Http\Middleware\SetLocale;
+use App\Support\Demo;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -23,7 +25,7 @@ new #[Title('Profile settings')] class extends Component {
 
         $this->name = $user->name;
         $this->email = (string) $user->email;
-        $this->locale = $user->locale ?? app()->getLocale();
+        $this->locale = Demo::enabled() ? app()->getLocale() : ($user->locale ?? app()->getLocale());
     }
 
     /**
@@ -32,6 +34,20 @@ new #[Title('Profile settings')] class extends Component {
     public function updateProfileInformation(): void
     {
         $user = Auth::user();
+
+        if (Demo::enabled()) {
+            // Every visitor shares the demo logins: keep only the language,
+            // and only for this visitor.
+            $locale = $this->validate(['locale' => $this->profileRules($user->id)['locale']])['locale'];
+            session()->put(SetLocale::DEMO_SESSION_KEY, $locale);
+            app()->setLocale($locale);
+
+            Flux::toast(variant: 'success', text: __('Language saved for this visit.'));
+
+            $this->redirectRoute('profile.edit', navigate: true);
+
+            return;
+        }
 
         $this->email = Str::lower(trim($this->email));
 
@@ -56,12 +72,16 @@ new #[Title('Profile settings')] class extends Component {
     <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>
 
     <x-pages::settings.layout :heading="__('Profile')" :subheading="__('Your name, email address and language')">
+        @demo
+            <flux:callout icon="information-circle" class="mt-6" :text="__('Everyone shares the demo logins, so only the language is saved, and only for your visit.')" />
+        @enddemo
+
         <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
             <flux:input :value="auth()->user()->username" :label="__('Username')" type="text" disabled />
 
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" :disabled="\App\Support\Demo::enabled()" />
 
-            <flux:input wire:model="email" :label="__('Email (optional)')" type="email" autocomplete="email" />
+            <flux:input wire:model="email" :label="__('Email (optional)')" type="email" autocomplete="email" :disabled="\App\Support\Demo::enabled()" />
 
             <flux:select wire:model="locale" :label="__('Language')">
                 <flux:select.option value="en">English</flux:select.option>

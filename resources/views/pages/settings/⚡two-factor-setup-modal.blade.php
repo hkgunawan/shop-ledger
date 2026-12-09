@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Demo;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Livewire\Attributes\Computed;
@@ -36,6 +37,10 @@ new class extends Component {
     #[On('start-two-factor-setup')]
     public function startTwoFactorSetup(): void
     {
+        if (Demo::refuses()) {
+            return;
+        }
+
         if (auth()->user()->hasEnabledTwoFactorAuthentication()) {
             $this->dispatch('two-factor-enabled');
 
@@ -91,6 +96,10 @@ new class extends Component {
      */
     public function confirmTwoFactor(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
     {
+        if (Demo::refuses()) {
+            return;
+        }
+
         $this->validate();
 
         $confirmTwoFactorAuthentication(auth()->user(), $this->code);

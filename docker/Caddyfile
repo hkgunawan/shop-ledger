@@ -1,0 +1,15 @@
+# The demo's web server (FrankenPHP). Render, or the test in CI, sits in front
+# and handles HTTPS, so this only speaks plain HTTP, on $PORT.
+{
+	auto_https off
+	admin off
+	frankenphp {
+		num_threads 4
+	}
+}
+
+:{$PORT:10000} {
+	root * /app/public
+	encode zstd gzip
+	php_server
+}

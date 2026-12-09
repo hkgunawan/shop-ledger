@@ -3,6 +3,7 @@
 use App\Actions\Catalog\SaveProduct;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\Demo;
 use App\Support\Money;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
@@ -89,7 +90,10 @@ new #[Title('Product')] class extends Component {
             $input['opening_unit_cost'] = Money::parse($this->openingUnitCost);
         }
 
-        $product = $saveProduct->handle(auth()->user(), $this->product, $input, $this->photo);
+        // Every visitor shares the demo, so it never keeps an uploaded photo.
+        $photo = Demo::enabled() ? null : $this->photo;
+
+        $product = $saveProduct->handle(auth()->user(), $this->product, $input, $photo);
 
         Flux::toast(variant: 'success', text: $creating ? __(':name added.', ['name' => $product->name]) : __(':name saved.', ['name' => $product->name]));
 
@@ -147,9 +151,13 @@ new #[Title('Product')] class extends Component {
         @endif
 
         <div class="space-y-2">
-            <flux:input type="file" wire:model="photo" :label="__('Photo (optional)')" accept="image/jpeg,image/png,image/webp" />
-            <flux:error name="image" />
-            <flux:error name="photo" />
+            @demo
+                <flux:text>{{ __('Photo upload is turned off in the demo.') }}</flux:text>
+            @else
+                <flux:input type="file" wire:model="photo" :label="__('Photo (optional)')" accept="image/jpeg,image/png,image/webp" />
+                <flux:error name="image" />
+                <flux:error name="photo" />
+            @enddemo
             @if ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
                 <img src="{{ $photo->temporaryUrl() }}" alt="" class="size-24 rounded object-cover">
             @elseif ($product?->image_path)

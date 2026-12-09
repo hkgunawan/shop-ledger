@@ -9,9 +9,11 @@ use App\Models\PurchaseReturn;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\User;
+use App\Support\Demo;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -38,14 +40,36 @@ class AppServiceProvider extends ServiceProvider
         $this->configureAbilities();
         $this->configureModels();
         $this->configureBlade();
+        $this->configureProxies();
     }
 
     /**
-     * A Blade "money" directive that prints whole rupiah the local way, escaped.
+     * A Blade "money" directive that prints whole rupiah the local way, escaped,
+     * and @demo … @enddemo around what only the public demo shows.
      */
     protected function configureBlade(): void
     {
         Blade::directive('money', fn (string $expression): string => "<?php echo e(\App\Support\Money::format({$expression})); ?>");
+
+        Blade::if('demo', fn (): bool => Demo::enabled());
+    }
+
+    /**
+     * Behind a host's load balancer (TRUSTED_PROXIES), believe its
+     * X-Forwarded-* headers, so links use https and rate limits see each
+     * visitor's address.
+     */
+    public function configureProxies(): void
+    {
+        $proxies = config('app.trusted_proxies');
+
+        if (! is_string($proxies) || trim($proxies) === '') {
+            return;
+        }
+
+        $proxies = trim($proxies);
+
+        TrustProxies::at($proxies === '*' ? '*' : array_map(trim(...), explode(',', $proxies)));
     }
 
     /**

@@ -3,6 +3,7 @@
 use App\Actions\Users\SaveUser;
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\Demo;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
@@ -58,6 +59,10 @@ new #[Title('Staff accounts')] class extends Component {
 
     public function save(SaveUser $action): void
     {
+        if (Demo::refuses()) {
+            return;
+        }
+
         $this->resetErrorBag();
         $user = $this->editingId === null ? null : User::query()->findOrFail($this->editingId);
 
@@ -85,6 +90,10 @@ new #[Title('Staff accounts')] class extends Component {
             <flux:button variant="primary" icon="plus" wire:click="edit">{{ __('New account') }}</flux:button>
         </x-slot:actions>
     </x-page-header>
+
+    @demo
+        <flux:callout icon="information-circle" class="mb-6" :text="__('Adding or changing staff accounts is turned off in the demo.')" />
+    @enddemo
 
     <flux:table>
         <flux:table.columns>
@@ -114,27 +123,29 @@ new #[Title('Staff accounts')] class extends Component {
     <flux:modal name="user" class="w-full max-w-lg">
         <form wire:submit="save" class="space-y-5">
             <flux:heading size="lg">{{ $editingId ? __('Edit account') : __('New account') }}</flux:heading>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="name" :label="__('Name')" required />
-                <flux:input wire:model="username" :label="__('Username')" autocapitalize="none" required />
-                <flux:input wire:model="email" type="email" :label="__('Email (optional)')" />
-                <flux:input wire:model="phone" type="tel" :label="__('Phone (optional)')" />
-            </div>
-            <flux:select wire:model="role" :label="__('Role')">
-                @foreach (\App\Enums\Role::cases() as $option)
-                    @if ($option !== \App\Enums\Role::Owner || auth()->user()->role === \App\Enums\Role::Owner)
-                        <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
-                    @endif
-                @endforeach
-            </flux:select>
-            <flux:switch wire:model="isActive" :label="__('Account is active')" :description="__('A switched-off account cannot log in.')" />
-            <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="password" type="password" :label="$editingId ? __('New password (optional)') : __('Password')" autocomplete="new-password" viewable />
-                <flux:input wire:model="password_confirmation" type="password" :label="__('Repeat password')" autocomplete="new-password" viewable />
-            </div>
+            <fieldset @disabled(\App\Support\Demo::enabled()) class="min-w-0 space-y-5">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <flux:input wire:model="name" :label="__('Name')" required />
+                    <flux:input wire:model="username" :label="__('Username')" autocapitalize="none" required />
+                    <flux:input wire:model="email" type="email" :label="__('Email (optional)')" />
+                    <flux:input wire:model="phone" type="tel" :label="__('Phone (optional)')" />
+                </div>
+                <flux:select wire:model="role" :label="__('Role')">
+                    @foreach (\App\Enums\Role::cases() as $option)
+                        @if ($option !== \App\Enums\Role::Owner || auth()->user()->role === \App\Enums\Role::Owner)
+                            <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
+                        @endif
+                    @endforeach
+                </flux:select>
+                <flux:switch wire:model="isActive" :label="__('Account is active')" :description="__('A switched-off account cannot log in.')" />
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <flux:input wire:model="password" type="password" :label="$editingId ? __('New password (optional)') : __('Password')" autocomplete="new-password" viewable />
+                    <flux:input wire:model="password_confirmation" type="password" :label="__('Repeat password')" autocomplete="new-password" viewable />
+                </div>
+            </fieldset>
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
-                <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
+                <flux:button type="submit" variant="primary" :disabled="\App\Support\Demo::enabled()">{{ __('Save') }}</flux:button>
             </div>
         </form>
     </flux:modal>

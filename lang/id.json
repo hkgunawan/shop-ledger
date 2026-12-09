@@ -420,5 +420,18 @@
     "Service Unavailable": "Layanan tidak tersedia",
     "Too Many Requests": "Terlalu banyak permintaan",
     "Unauthorized": "Tidak berwenang",
-    "This action is unauthorized.": "Anda tidak punya izin untuk tindakan ini."
+    "This action is unauthorized.": "Anda tidak punya izin untuk tindakan ini.",
+
+    "This is turned off in the demo.": "Fitur ini dimatikan di demo.",
+    "Demo shop with made-up data. Changes are wiped when the demo restarts.": "Toko demo dengan data contoh. Perubahan akan hilang saat demo dimulai ulang.",
+    "Try the demo": "Coba demo",
+    "A made-up farm-supply shop. Pick a role to sign in, no password needed.": "Toko pertanian contoh. Pilih peran untuk masuk, tanpa kata sandi.",
+    "Changes are wiped when the demo restarts. Each login also works with the password: :password": "Perubahan akan hilang saat demo dimulai ulang. Setiap akun juga bisa masuk dengan kata sandi: :password",
+    "Every demo login uses the password: :password": "Semua akun demo memakai kata sandi: :password",
+    "Everyone shares the demo logins, so only the language is saved, and only for your visit.": "Semua pengunjung memakai akun demo yang sama, jadi hanya bahasa yang disimpan, dan hanya untuk kunjungan Anda.",
+    "Language saved for this visit.": "Bahasa disimpan untuk kunjungan ini.",
+    "Password, two-factor and passkey changes are turned off in the demo.": "Perubahan kata sandi, verifikasi dua langkah, dan passkey dimatikan di demo.",
+    "Adding or changing staff accounts is turned off in the demo.": "Menambah atau mengubah akun staf dimatikan di demo.",
+    "Changing the shop details is turned off in the demo.": "Mengubah data toko dimatikan di demo.",
+    "Photo upload is turned off in the demo.": "Unggah foto dimatikan di demo."
 }

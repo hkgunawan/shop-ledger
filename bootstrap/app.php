@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\DemoGuard;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureUserIsActive::class,
             SetLocale::class,
+            DemoGuard::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

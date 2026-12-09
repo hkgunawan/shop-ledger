@@ -69,6 +69,8 @@ I reviewed the 2018 code in December 2026 and listed 8 security problems (A) and
 
 ## Try it
 
+### On your computer
+
 You need PHP 8.4 (with the `pdo_sqlite` and `bcmath` extensions), Composer 2 and Node 22.
 
 ```bash
@@ -78,6 +80,20 @@ composer dev                                    # then open the address it print
 ```
 
 The demo shop, "Toko Tani Contoh", has sales, purchases, debts, returns and a stock count spread over the 60 days up to today. Log in as `pemilik` (owner), `admin` or `kasir` (cashier), password `password`.
+
+### The demo image
+
+The [`Dockerfile`](Dockerfile) builds the public demo: the app with `DEMO_MODE=true` and the demo shop seeded when the image is built.
+
+- **One click to sign in** as the owner, an admin or a cashier, and a banner on every page.
+- **Every visitor shares the same logins**, so the demo refuses changes to passwords, two-factor, passkeys, profiles, staff accounts, the shop details and product photos, on the screens and on the server. The language switch is kept in each visitor's own session. ([`config/demo.php`](config/demo.php), [`DemoModeTest`](tests/Feature/DemoModeTest.php))
+- **Always today.** Each container start moves the demo data forward so its newest sale is today, keeping every due date the same distance from its sale. ([`demo:refresh`](app/Console/Commands/RefreshDemo.php), [`DemoRefreshTest`](tests/Feature/DemoRefreshTest.php))
+- **Checked on every push:** GitHub Actions builds the image, starts it and signs in as a visitor would ([`demo.yml`](.github/workflows/demo.yml)). [`render.yaml`](render.yaml) runs it on Render's free plan.
+
+```bash
+docker build -t shop-ledger-demo .
+docker run --rm -p 8080:10000 shop-ledger-demo   # then open http://localhost:8080
+```
 
 ## Tests
 

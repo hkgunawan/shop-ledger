@@ -2,6 +2,7 @@
 
 use App\Enums\Ability;
 use App\Models\Setting;
+use App\Support\Demo;
 use App\Support\ShopProfile;
 use Flux\Flux;
 use Illuminate\Support\Facades\Gate;
@@ -31,6 +32,10 @@ new #[Title('Shop details')] class extends Component {
     {
         Gate::authorize(Ability::ManageSettings->value);
 
+        if (Demo::refuses()) {
+            return;
+        }
+
         $data = $this->validate([
             'shopName' => ['required', 'string', 'max:100'],
             'shopAddress' => ['nullable', 'string', 'max:255'],
@@ -50,11 +55,17 @@ new #[Title('Shop details')] class extends Component {
 <div class="max-w-xl">
     <x-page-header :title="__('Shop details')" :subtitle="__('Printed at the top and bottom of every receipt.')" />
 
-    <form wire:submit="save" class="space-y-5">
-        <flux:input wire:model="shopName" :label="__('Shop name')" required />
-        <flux:textarea wire:model="shopAddress" :label="__('Address')" rows="2" />
-        <flux:input wire:model="shopPhone" :label="__('Phone')" type="tel" />
-        <flux:input wire:model="receiptFooter" :label="__('Line at the bottom of the receipt')" :placeholder="__('Thank you')" />
-        <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
+    @demo
+        <flux:callout icon="information-circle" class="mb-6" :text="__('Changing the shop details is turned off in the demo.')" />
+    @enddemo
+
+    <form wire:submit="save">
+        <fieldset @disabled(\App\Support\Demo::enabled()) class="min-w-0 space-y-5">
+            <flux:input wire:model="shopName" :label="__('Shop name')" required />
+            <flux:textarea wire:model="shopAddress" :label="__('Address')" rows="2" />
+            <flux:input wire:model="shopPhone" :label="__('Phone')" type="tel" />
+            <flux:input wire:model="receiptFooter" :label="__('Line at the bottom of the receipt')" :placeholder="__('Thank you')" />
+            <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
+        </fieldset>
     </form>
 </div>

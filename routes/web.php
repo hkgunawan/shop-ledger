@@ -1,10 +1,25 @@
 <?php
 
 use App\Enums\Ability;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ReceiptController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
+
+/*
+| The public demo's one-click logins and each visitor's language. They are
+| always registered, so the route cache doesn't depend on DEMO_MODE, and they
+| answer 404 unless it is on.
+*/
+Route::post('demo/login/{role}', [DemoController::class, 'login'])
+    ->middleware('guest')
+    ->whereIn('role', ['owner', 'admin', 'cashier'])
+    ->name('demo.login');
+
+Route::post('demo/language/{locale}', [DemoController::class, 'locale'])
+    ->whereIn('locale', ['en', 'id'])
+    ->name('demo.locale');
 
 /*
 | Every page needs a login, and each one checks its own right on the server
