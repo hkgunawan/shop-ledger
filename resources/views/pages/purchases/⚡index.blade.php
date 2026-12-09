@@ -1,22 +1,15 @@
 <?php
 
+use App\Livewire\PeriodPage;
 use App\Models\Purchase;
-use App\Reports\DateRange;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
-use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Purchases')] class extends Component {
+new #[Title('Purchases')] class extends PeriodPage {
     use WithPagination;
-
-    #[Url]
-    public string $from = '';
-
-    #[Url]
-    public string $to = '';
 
     #[Url]
     public string $status = '';
@@ -27,12 +20,6 @@ new #[Title('Purchases')] class extends Component {
     public function updated(): void
     {
         $this->resetPage();
-    }
-
-    #[Computed]
-    public function range(): DateRange
-    {
-        return DateRange::fromInput($this->from, $this->to);
     }
 
     /**

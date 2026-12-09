@@ -42,10 +42,10 @@ new #[Title('Customer debts')] class extends Component {
             </div>
             <flux:table>
                 <flux:table.columns>
-                    <flux:table.column>{{ __('No.') }}</flux:table.column>
-                    <flux:table.column>{{ __('Date') }}</flux:table.column>
-                    <flux:table.column>{{ __('Due') }}</flux:table.column>
-                    <flux:table.column align="end">{{ __('Total') }}</flux:table.column>
+                    <flux:table.column class="w-28">{{ __('No.') }}</flux:table.column>
+                    <flux:table.column class="w-36">{{ __('Date') }}</flux:table.column>
+                    <flux:table.column class="w-48">{{ __('Due') }}</flux:table.column>
+                    <flux:table.column align="end" class="w-44">{{ __('Total') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Still owed') }}</flux:table.column>
                 </flux:table.columns>
                 <flux:table.rows>

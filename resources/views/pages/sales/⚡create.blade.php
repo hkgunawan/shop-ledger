@@ -174,7 +174,7 @@ new #[Title('New sale')] class extends Component {
     <x-page-header :title="__('New sale')" :subtitle="__('Price list: :tier', ['tier' => $this->tier->label()])" />
 
     <form wire:submit="save" class="grid gap-8 lg:grid-cols-3">
-        <div class="space-y-4 lg:col-span-2">
+        <div class="min-w-0 space-y-4 lg:col-span-2">
             <div class="relative">
                 <flux:input
                     wire:model.live.debounce.200ms="search"
@@ -210,7 +210,7 @@ new #[Title('New sale')] class extends Component {
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Product') }}</flux:table.column>
-                    <flux:table.column align="end">{{ __('Price') }}</flux:table.column>
+                    <flux:table.column align="end" class="max-sm:hidden">{{ __('Price') }}</flux:table.column>
                     <flux:table.column>{{ __('Quantity') }}</flux:table.column>
                     <flux:table.column>{{ __('Discount') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Line total') }}</flux:table.column>
@@ -222,16 +222,16 @@ new #[Title('New sale')] class extends Component {
                         <flux:table.row :key="'line-'.$line['product_id']">
                             <flux:table.cell class="whitespace-normal">
                                 <div class="font-medium">{{ $product?->name }}</div>
-                                <div class="text-xs text-zinc-500">{{ __(':count in stock', ['count' => $product?->stock ?? 0]) }}</div>
+                                <div class="text-xs text-zinc-500"><span class="tabular-nums sm:hidden">@money($product?->priceFor($this->tier)) · </span>{{ __(':count in stock', ['count' => $product?->stock ?? 0]) }}</div>
                                 <flux:error :name="'items.'.$index.'.product_id'" />
                             </flux:table.cell>
-                            <flux:table.cell align="end" class="tabular-nums">@money($product?->priceFor($this->tier))</flux:table.cell>
+                            <flux:table.cell align="end" class="tabular-nums max-sm:hidden">@money($product?->priceFor($this->tier))</flux:table.cell>
                             <flux:table.cell>
-                                <flux:input type="number" min="1" step="1" wire:model.live.debounce.300ms="lines.{{ $index }}.quantity" class="w-24" size="sm" :aria-label="__('Quantity')" />
+                                <flux:input type="number" min="1" step="1" wire:model.live.debounce.300ms="lines.{{ $index }}.quantity" class="w-16 sm:w-24" size="sm" :aria-label="__('Quantity')" />
                                 <flux:error :name="'items.'.$index.'.quantity'" />
                             </flux:table.cell>
                             <flux:table.cell>
-                                <flux:input inputmode="numeric" wire:model.live.debounce.300ms="lines.{{ $index }}.discount" class="w-32" size="sm" placeholder="0" :aria-label="__('Discount')" />
+                                <flux:input inputmode="numeric" wire:model.live.debounce.300ms="lines.{{ $index }}.discount" class="w-24 sm:w-32" size="sm" placeholder="0" :aria-label="__('Discount')" />
                                 <flux:error :name="'items.'.$index.'.discount'" />
                             </flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums font-medium">@money($this->lineTotal($line))</flux:table.cell>
@@ -248,7 +248,7 @@ new #[Title('New sale')] class extends Component {
             </flux:table>
         </div>
 
-        <flux:card class="h-fit space-y-5">
+        <flux:card class="h-fit min-w-0 space-y-5">
             <flux:select wire:model.live="customerId" :label="__('Customer')">
                 <flux:select.option value="">{{ __('Walk-in buyer') }}</flux:select.option>
                 @foreach ($this->customers as $customer)

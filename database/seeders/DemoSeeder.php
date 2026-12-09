@@ -24,6 +24,7 @@ use App\Models\Sale;
 use App\Models\Setting;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Reports\CashBook;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Random\Engine\Mt19937;
@@ -237,6 +238,11 @@ class DemoSeeder extends Seeder
     {
         $count = $day->isSunday() ? $this->random->getInt(0, 2) : $this->random->getInt(1, 5);
 
+        // Whoever opens the demo sees today's sales, whatever day it is.
+        if ($day->isToday()) {
+            $count = max(3, $count);
+        }
+
         for ($i = 0; $i < $count; $i++) {
             $inStock = Product::query()->where('stock', '>', 0)->pluck('stock', 'id')->all();
             $ids = array_keys($inStock);
@@ -304,6 +310,10 @@ class DemoSeeder extends Seeder
         }
 
         foreach ($entries as [$kind, $amount, $description]) {
+            if ($kind === CashEntryKind::Expense || $kind === CashEntryKind::OwnerOut) {
+                $this->ensureCash($day, $amount);
+            }
+
             app(RecordCashEntry::class)->handle($this->owner, ['occurred_on' => $day->toDateString(), 'kind' => $kind->value, 'amount' => $amount, 'description' => $description]);
         }
     }
@@ -322,23 +332,29 @@ class DemoSeeder extends Seeder
         }
 
         $credit = $this->chance(50);
+        $supplier = $this->pick($suppliers);
+        $items = $low->map(function (Product $product) {
+            $base = $this->usualCost[$product->id];
+
+            return [
+                'product_id' => $product->id,
+                'quantity' => max(1, $this->restockTo[$product->id] - $product->stock),
+                // Suppliers raise prices a little over time, so the average cost moves.
+                'unit_cost' => (int) (round($base * (1 + $this->random->getInt(0, 6) / 100) / 100) * 100),
+            ];
+        })->values()->all();
+
+        if (! $credit) {
+            $this->ensureCash($day, array_sum(array_map(fn (array $item) => $item['quantity'] * $item['unit_cost'], $items)));
+        }
 
         app(RecordPurchase::class)->handle($this->owner, [
-            'supplier_id' => $this->pick($suppliers)->id,
+            'supplier_id' => $supplier->id,
             'payment_type' => $credit ? 'credit' : 'cash',
             'occurred_on' => $day->toDateString(),
             'due_on' => $credit ? $day->addDays(21)->toDateString() : null,
             'supplier_invoice_no' => 'INV-'.$day->format('ymd'),
-            'items' => $low->map(function (Product $product) {
-                $base = $this->usualCost[$product->id];
-
-                return [
-                    'product_id' => $product->id,
-                    'quantity' => max(1, $this->restockTo[$product->id] - $product->stock),
-                    // Suppliers raise prices a little over time, so the average cost moves.
-                    'unit_cost' => (int) (round($base * (1 + $this->random->getInt(0, 6) / 100) / 100) * 100),
-                ];
-            })->values()->all(),
+            'items' => $items,
         ]);
     }
 
@@ -348,6 +364,7 @@ class DemoSeeder extends Seeder
             $balance = $purchase->balance();
 
             if ($balance > 0) {
+                $this->ensureCash($day, $balance);
                 app(RecordSupplierPayment::class)->handle($this->owner, $purchase, ['amount' => $balance, 'occurred_on' => $day->toDateString()]);
             }
         }
@@ -395,6 +412,25 @@ class DemoSeeder extends Seeder
         $counted = Product::query()->where('stock', '>', 2)->orderBy('id')->first();
         if ($counted !== null) {
             app(CountStock::class)->handle($this->owner, $counted, ['counted_quantity' => $counted->stock - 1, 'occurred_on' => $today, 'notes' => 'Satu karung sobek']);
+        }
+    }
+
+    /**
+     * Before money leaves the till, the owner tops it up if it would not
+     * cover the payment and still leave a float, as owners do. Keeps the
+     * demo's cash book above zero whatever day it is seeded on.
+     */
+    private function ensureCash(CarbonImmutable $day, int $needed): void
+    {
+        $shortfall = $needed + 1_000_000 - app(CashBook::class)->balanceBefore($day->addDay());
+
+        if ($shortfall > 0) {
+            app(RecordCashEntry::class)->handle($this->owner, [
+                'occurred_on' => $day->toDateString(),
+                'kind' => CashEntryKind::OwnerIn->value,
+                'amount' => (int) (ceil($shortfall / 1_000_000) * 1_000_000),
+                'description' => 'Tambahan modal',
+            ]);
         }
     }
 

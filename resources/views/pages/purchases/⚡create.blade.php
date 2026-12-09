@@ -159,7 +159,7 @@ new #[Title('New purchase')] class extends Component {
     <x-page-header :title="__('New purchase')" :subtitle="__('Stock goes up and each product\'s average cost is updated when you save.')" />
 
     <form wire:submit="save" class="grid gap-8 lg:grid-cols-3">
-        <div class="space-y-4 lg:col-span-2">
+        <div class="min-w-0 space-y-4 lg:col-span-2">
             <div class="relative">
                 <flux:input
                     wire:model.live.debounce.200ms="search"
@@ -228,7 +228,7 @@ new #[Title('New purchase')] class extends Component {
             </flux:table>
         </div>
 
-        <flux:card class="h-fit space-y-5">
+        <flux:card class="h-fit min-w-0 space-y-5">
             <flux:select wire:model="supplierId" :label="__('Supplier')" required>
                 <flux:select.option value="">{{ __('Choose a supplier') }}</flux:select.option>
                 @foreach ($this->suppliers as $supplier)

@@ -3,25 +3,17 @@
 use App\Actions\Cash\RecordCashEntry;
 use App\Actions\Cash\VoidCashEntry;
 use App\Enums\CashEntryKind;
+use App\Livewire\PeriodPage;
 use App\Models\CashEntry;
 use App\Reports\CashBook;
-use App\Reports\DateRange;
 use App\Support\Money;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Url;
-use Livewire\Component;
 
-new #[Title('Cash book')] class extends Component {
-    #[Url]
-    public string $from = '';
-
-    #[Url]
-    public string $to = '';
-
+new #[Title('Cash book')] class extends PeriodPage {
     public string $kind = 'expense';
 
     public string $amount = '';
@@ -38,12 +30,6 @@ new #[Title('Cash book')] class extends Component {
     public function mount(): void
     {
         $this->occurredOn = now()->toDateString();
-    }
-
-    #[Computed]
-    public function range(): DateRange
-    {
-        return DateRange::fromInput($this->from, $this->to);
     }
 
     /**

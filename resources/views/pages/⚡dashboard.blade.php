@@ -48,7 +48,7 @@ new #[Title('Dashboard')] class extends Component {
 
     <div class="grid gap-8 xl:grid-cols-2">
         @if ($customerDebts->isNotEmpty())
-            <section>
+            <section class="min-w-0">
                 <flux:heading size="lg" class="mb-2">{{ __('Customer debts due within :days days', ['days' => \App\Reports\Reminders::DAYS_AHEAD]) }}</flux:heading>
                 <flux:table>
                     <flux:table.columns>
@@ -72,7 +72,7 @@ new #[Title('Dashboard')] class extends Component {
         @endif
 
         @if ($supplierDebts->isNotEmpty())
-            <section>
+            <section class="min-w-0">
                 <flux:heading size="lg" class="mb-2">{{ __('Supplier debts due within :days days', ['days' => \App\Reports\Reminders::DAYS_AHEAD]) }}</flux:heading>
                 <flux:table>
                     <flux:table.columns>
@@ -96,7 +96,7 @@ new #[Title('Dashboard')] class extends Component {
         @endif
 
         @if ($lowStock->isNotEmpty())
-            <section>
+            <section class="min-w-0">
                 <flux:heading size="lg" class="mb-2">{{ __('Products under their minimum stock') }}</flux:heading>
                 <flux:table>
                     <flux:table.columns>

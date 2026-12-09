@@ -1,25 +1,11 @@
 <?php
 
-use App\Reports\DateRange;
+use App\Livewire\PeriodPage;
 use App\Reports\ProfitAndLoss;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Url;
-use Livewire\Component;
 
-new #[Title('Profit and loss')] class extends Component {
-    #[Url]
-    public string $from = '';
-
-    #[Url]
-    public string $to = '';
-
-    #[Computed]
-    public function range(): DateRange
-    {
-        return DateRange::fromInput($this->from, $this->to);
-    }
-
+new #[Title('Profit and loss')] class extends PeriodPage {
     /**
      * @return array<string, int>
      */

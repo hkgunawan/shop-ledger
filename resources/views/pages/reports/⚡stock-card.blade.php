@@ -1,31 +1,17 @@
 <?php
 
+use App\Livewire\PeriodPage;
 use App\Models\Product;
-use App\Reports\DateRange;
 use App\Reports\StockReport;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Url;
-use Livewire\Component;
 
-new #[Title('Stock card')] class extends Component {
+new #[Title('Stock card')] class extends PeriodPage {
     public Product $product;
-
-    #[Url]
-    public string $from = '';
-
-    #[Url]
-    public string $to = '';
 
     public function mount(Product $product): void
     {
         $this->product = $product;
-    }
-
-    #[Computed]
-    public function range(): DateRange
-    {
-        return DateRange::fromInput($this->from, $this->to);
     }
 
     /**

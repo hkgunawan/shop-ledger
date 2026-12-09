@@ -134,7 +134,7 @@ new #[Title('Purchase')] class extends Component {
     @endif
 
     <div class="grid gap-8 lg:grid-cols-3">
-        <div class="space-y-8 lg:col-span-2">
+        <div class="min-w-0 space-y-8 lg:col-span-2">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('Product') }}</flux:table.column>
@@ -211,7 +211,7 @@ new #[Title('Purchase')] class extends Component {
             @endif
         </div>
 
-        <flux:card class="h-fit space-y-3">
+        <flux:card class="h-fit min-w-0 space-y-3">
             <div class="flex justify-between gap-4"><flux:text>{{ __('Supplier') }}</flux:text><span class="text-end">{{ $purchase->supplier->name }}</span></div>
             @if ($purchase->supplier_invoice_no)
                 <div class="flex justify-between gap-4"><flux:text>{{ __('Supplier invoice') }}</flux:text><span>{{ $purchase->supplier_invoice_no }}</span></div>
