@@ -9,3 +9,7 @@
 CHANGELOG.md export-ignore
 README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore
+
+# Windows runs these: keep Windows line endings.
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

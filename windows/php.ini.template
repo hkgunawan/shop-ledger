@@ -1,0 +1,40 @@
+; PHP settings for Shop Ledger on a Windows shop computer.
+; Written by windows\install.ps1 and windows\update.ps1 from
+; windows\php.ini.template: change the template, not this file.
+
+extension_dir = "{{EXTENSION_DIR}}"
+
+; What Shop Ledger needs (the rest is built into PHP for Windows).
+extension = fileinfo
+extension = intl
+extension = mbstring
+extension = openssl
+extension = pdo_sqlite
+extension = sodium
+extension = sqlite3
+zend_extension = opcache
+
+date.timezone = Asia/Jakarta
+default_charset = "UTF-8"
+memory_limit = 256M
+max_execution_time = 60
+
+; Product photos are at most 2 MB; a little room, so the app (not PHP)
+; gives the error for a bigger one.
+upload_max_filesize = 4M
+post_max_size = 8M
+
+; Errors go to the log, never onto a page that a phone on the Wi-Fi sees.
+display_errors = Off
+display_startup_errors = Off
+log_errors = On
+error_log = "{{ERROR_LOG}}"
+
+; Faster pages: compiled code is kept in memory and checked for changes.
+opcache.enable = 1
+opcache.enable_cli = 0
+opcache.memory_consumption = 128
+opcache.validate_timestamps = 1
+opcache.revalidate_freq = 2
+realpath_cache_size = 4096K
+realpath_cache_ttl = 600

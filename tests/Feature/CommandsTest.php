@@ -2,14 +2,8 @@
 
 use App\Enums\Role;
 use App\Models\User;
-use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
-    $this->folder = storage_path('app/backups');
-    File::deleteDirectory($this->folder);
-});
-
-afterEach(fn () => File::deleteDirectory($this->folder));
+// The backup command has its own file: tests/Feature/Shop/BackupsTest.php.
 
 test('the first owner of a real shop is created from the command line', function () {
     $this->artisan('shop:owner', ['username' => 'Ibu', 'name' => 'Ibu Pemilik'])
@@ -25,6 +19,48 @@ test('the first owner of a real shop is created from the command line', function
     $this->post(route('login.store'), ['username' => 'ibu', 'password' => 'toko-tani-2026'])->assertRedirect(route('dashboard'));
 });
 
+test('an automated install gives the owner password in SHOP_OWNER_PASSWORD instead of typing it', function () {
+    putenv('SHOP_OWNER_PASSWORD=toko-tani-2026');
+
+    try {
+        $this->artisan('shop:owner', ['username' => 'ibu', 'name' => 'Ibu Pemilik'])->assertSuccessful();
+    } finally {
+        putenv('SHOP_OWNER_PASSWORD');
+    }
+
+    $this->post(route('login.store'), ['username' => 'ibu', 'password' => 'toko-tani-2026'])->assertRedirect(route('dashboard'));
+});
+
+test('the installer can ask whether the shop has an active owner yet', function () {
+    $this->artisan('shop:has-owner')->assertExitCode(1);
+
+    cashier();
+    $owner = owner(['is_active' => false]);
+    $this->artisan('shop:has-owner')->assertExitCode(1);
+
+    $owner->forceFill(['is_active' => true])->save();
+    $this->artisan('shop:has-owner')->assertExitCode(0);
+});
+
+test('the restore script puts back only a whole, readable backup', function () {
+    $folder = sys_get_temp_dir().DIRECTORY_SEPARATOR.'shop-check-'.uniqid();
+    mkdir($folder);
+    $good = $folder.DIRECTORY_SEPARATOR.'good.sqlite';
+    $pdo = new PDO('sqlite:'.$good);
+    $pdo->exec('CREATE TABLE sales (id INTEGER PRIMARY KEY)');
+    $pdo = null;
+    file_put_contents($folder.DIRECTORY_SEPARATOR.'bad.sqlite', str_repeat('not a database ', 100));
+
+    try {
+        $this->artisan('shop:check-backup', ['path' => $good])->assertSuccessful();
+        $this->artisan('shop:check-backup', ['path' => $folder.DIRECTORY_SEPARATOR.'bad.sqlite'])->assertFailed();
+        $this->artisan('shop:check-backup', ['path' => $folder.DIRECTORY_SEPARATOR.'missing.sqlite'])->assertFailed();
+    } finally {
+        array_map(unlink(...), glob($folder.DIRECTORY_SEPARATOR.'*') ?: []);
+        rmdir($folder);
+    }
+});
+
 test('the owner command refuses a password that does not match', function () {
     $this->artisan('shop:owner', ['username' => 'ibu', 'name' => 'Ibu Pemilik'])
         ->expectsQuestion('Password', 'toko-tani-2026')
@@ -32,34 +68,4 @@ test('the owner command refuses a password that does not match', function () {
         ->assertFailed();
 
     expect(User::query()->count())->toBe(0);
-});
-
-test('a backup is a working copy of the database, and old backups are removed', function () {
-    // The tests run on an in-memory database, so point the command at a file.
-    $file = tempnam(sys_get_temp_dir(), 'shop').'.sqlite';
-    $pdo = new PDO('sqlite:'.$file);
-    $pdo->exec('CREATE TABLE sales (id INTEGER PRIMARY KEY, total INTEGER); INSERT INTO sales (total) VALUES (125000);');
-    $pdo = null;
-    config(['database.connections.sqlite.database' => $file]);
-
-    File::ensureDirectoryExists($this->folder);
-    foreach (['2026-11-01-200000', '2026-11-02-200000', '2026-11-03-200000'] as $old) {
-        File::put($this->folder."/shop-{$old}.sqlite", 'old');
-    }
-
-    $this->artisan('shop:backup', ['--keep' => 2])->assertSuccessful();
-
-    $backups = File::glob($this->folder.'/shop-*.sqlite');
-    expect($backups)->toHaveCount(2)
-        ->and(basename($backups[0]))->toBe('shop-2026-11-03-200000.sqlite');
-
-    $copy = new PDO('sqlite:'.end($backups));
-    expect((int) $copy->query('SELECT total FROM sales')->fetchColumn())->toBe(125_000);
-
-    $copy = null;
-    @unlink($file);
-});
-
-test('the backup explains itself when there is no database file', function () {
-    $this->artisan('shop:backup')->assertFailed();
 });

@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\Ability;
 use App\Reports\Reminders;
+use App\Support\BackupStatus;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -10,6 +13,22 @@ new #[Title('Dashboard')] class extends Component {
     public function reminders(): Reminders
     {
         return app(Reminders::class);
+    }
+
+    /**
+     * Backup warnings, for the owner only: the one who can get the computer
+     * restarted or call whoever set it up.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function backupProblems(): array
+    {
+        if (Gate::denies(Ability::ManageSettings->value) || ! BackupStatus::monitored()) {
+            return [];
+        }
+
+        return BackupStatus::read()->problems(BackupStatus::databaseChangedAt());
     }
 }; ?>
 
@@ -24,6 +43,17 @@ new #[Title('Dashboard')] class extends Component {
             @endcan
         </x-slot:actions>
     </x-page-header>
+
+    @if ($this->backupProblems !== [])
+        <flux:callout icon="exclamation-triangle" color="red" class="mb-8" :heading="__('Backups need attention')" data-test="backup-problems">
+            @foreach ($this->backupProblems as $problem)
+                <flux:callout.text>{{ $problem }}</flux:callout.text>
+            @endforeach
+            <x-slot name="actions">
+                <flux:button size="sm" :href="route('shop-settings')" wire:navigate>{{ __('Backup details') }}</flux:button>
+            </x-slot>
+        </flux:callout>
+    @endif
 
     @can('sell')
         @php $today = $this->reminders->salesToday(); @endphp
@@ -42,7 +72,7 @@ new #[Title('Dashboard')] class extends Component {
         $lowStock = auth()->user()->can('manage-catalog') || auth()->user()->can('buy') ? $this->reminders->lowStock() : collect();
     @endphp
 
-    @if ($customerDebts->isEmpty() && $supplierDebts->isEmpty() && $lowStock->isEmpty())
+    @if ($customerDebts->isEmpty() && $supplierDebts->isEmpty() && $lowStock->isEmpty() && $this->backupProblems === [])
         <flux:callout icon="check-circle" color="green" :heading="__('Nothing needs your attention today.')" />
     @endif
 
