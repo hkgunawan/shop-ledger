@@ -56,7 +56,9 @@ if (& git -C $repo status --porcelain) {
     Write-Warning 'There are uncommitted changes. The package has the last commit only.'
 }
 
-$work = Join-Path ([System.IO.Path]::GetTempPath()) ('{0}-{1}' -f $name, [guid]::NewGuid().ToString('N').Substring(0, 6))
+# A short folder name: some paths in vendor are long, and Windows
+# PowerShell can't handle paths over 260 characters.
+$work = Join-Path ([System.IO.Path]::GetTempPath()) ('slpkg-' + [guid]::NewGuid().ToString('N').Substring(0, 6))
 $app = Join-Path $work 'ShopLedger'
 New-Item -ItemType Directory -Force -Path $app | Out-Null
 

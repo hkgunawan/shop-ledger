@@ -404,7 +404,9 @@ Set-ShopEnv @{ BACKUP_COPY_TO = $copyTo }
 # Every setting is in .env now: cache them, with the routes and pages.
 Invoke-ShopArtisan optimize --no-interaction
 
-if ((Invoke-ShopArtisanCode shop:backup --now --no-interaction) -ne 0) {
+# The first backup on a new install; on a later run, the copies (the backup
+# from before the changes is minutes old).
+if ((Invoke-ShopArtisanCode shop:backup --no-interaction) -ne 0) {
     Write-ShopWarning 'The backup or its copy did not work yet; the Shop details page shows why.'
 }
 
