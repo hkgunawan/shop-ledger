@@ -36,5 +36,11 @@ opcache.enable_cli = 0
 opcache.memory_consumption = 128
 opcache.validate_timestamps = 1
 opcache.revalidate_freq = 2
+; Windows PHP shares that memory between every copy of PHP that runs. A
+; second copy (another Shop Ledger folder, or a test one) can't use it and
+; would stop with "Opcode handlers are unusable due to ASLR": it falls back
+; to compiled files in storage instead.
+opcache.file_cache = "{{OPCACHE_DIR}}"
+opcache.file_cache_fallback = 1
 realpath_cache_size = 4096K
 realpath_cache_ttl = 600

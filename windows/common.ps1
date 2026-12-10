@@ -62,9 +62,11 @@ function Use-ShopPhpIni {
 
 function Write-ShopPhpIni([string]$Php) {
     $template = [System.IO.File]::ReadAllText((Join-Path $script:ShopRoot 'windows\php.ini.template'))
-    $content = $template.Replace('{{EXTENSION_DIR}}', (Join-Path (Split-Path -Parent $Php) 'ext')).Replace('{{ERROR_LOG}}', (Join-Path $script:ShopRoot 'storage\logs\php-errors.log'))
+    $opcache = Join-Path $script:ShopRoot 'storage\app\windows\opcache'
+    $content = $template.Replace('{{EXTENSION_DIR}}', (Join-Path (Split-Path -Parent $Php) 'ext')).Replace('{{ERROR_LOG}}', (Join-Path $script:ShopRoot 'storage\logs\php-errors.log')).Replace('{{OPCACHE_DIR}}', $opcache)
 
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent (Get-ShopPhpIni)) | Out-Null
+    New-Item -ItemType Directory -Force -Path $opcache | Out-Null
     Write-ShopTextFile (Get-ShopPhpIni) $content
 
     # The PHP from the package finds it next to itself too, for anyone who
