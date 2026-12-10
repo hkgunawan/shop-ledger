@@ -45,6 +45,8 @@ final class Inventory
      * The average cost moves the usual way:
      * (old average × old stock + quantity × unit cost) ÷ new stock.
      *
+     * A delivery or opening stock may carry the expiry date printed on it.
+     *
      * @param  int|numeric-string  $unitCost
      */
     public function receive(
@@ -56,6 +58,7 @@ final class Inventory
         User $by,
         ?Model $reference = null,
         ?string $notes = null,
+        ?CarbonImmutable $expiresOn = null,
     ): StockMovement {
         if ($quantity <= 0) {
             throw new LogicException('A stock movement needs a positive quantity.');
@@ -73,7 +76,7 @@ final class Inventory
         $product->stock = $oldStock + $quantity;
         $product->save();
 
-        return $this->record($product, $quantity, $unitCost, $type, $on, $by, $reference, $notes);
+        return $this->record($product, $quantity, $unitCost, $type, $on, $by, $reference, $notes, $expiresOn);
     }
 
     /**
@@ -140,6 +143,7 @@ final class Inventory
         User $by,
         ?Model $reference,
         ?string $notes,
+        ?CarbonImmutable $expiresOn = null,
     ): StockMovement {
         $movement = new StockMovement;
         $movement->product_id = $product->id;
@@ -151,6 +155,7 @@ final class Inventory
         $movement->stock_after = $product->stock;
         $movement->average_cost_after = $product->average_cost;
         $movement->notes = $notes;
+        $movement->expires_on = $expiresOn;
 
         if ($reference !== null) {
             $movement->reference()->associate($reference);

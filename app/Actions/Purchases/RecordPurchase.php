@@ -27,13 +27,13 @@ final class RecordPurchase
 
     /**
      * @param  array<string, mixed>  $input  supplier_id, payment_type, occurred_on, due_on, supplier_invoice_no, notes,
-     *                                       items: list of {product_id, quantity, unit_cost}
+     *                                       items: list of {product_id, quantity, unit_cost, expires_on (optional)}
      */
     public function handle(User $by, array $input): Purchase
     {
         Gate::forUser($by)->authorize(Ability::Buy->value);
 
-        /** @var array{supplier_id: int, payment_type: string, occurred_on: string, due_on: string|null, supplier_invoice_no: string|null, notes: string|null, items: list<array{product_id: int, quantity: int, unit_cost: int}>} $data */
+        /** @var array{supplier_id: int, payment_type: string, occurred_on: string, due_on: string|null, supplier_invoice_no: string|null, notes: string|null, items: list<array{product_id: int, quantity: int, unit_cost: int, expires_on?: string|null}>} $data */
         $data = Validator::make($input, [
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->whereNull('archived_at')],
             'payment_type' => ['required', Rule::enum(PaymentType::class)],
@@ -45,6 +45,7 @@ final class RecordPurchase
             'items.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->whereNull('archived_at')],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.unit_cost' => ['required', 'integer', 'min:0', 'max:10000000000'],
+            'items.*.expires_on' => ['nullable', 'date_format:Y-m-d', 'after:occurred_on'],
         ], [
             'items.required' => __('Add at least one product.'),
             'items.*.product_id.distinct' => __('This product is already in the list.'),
@@ -82,11 +83,12 @@ final class RecordPurchase
                 $item->quantity = (int) $line['quantity'];
                 $item->unit_cost = (int) $line['unit_cost'];
                 $item->line_total = $item->quantity * $item->unit_cost;
+                $item->expires_on = isset($line['expires_on']) ? CarbonImmutable::parse($line['expires_on'])->startOfDay() : null;
                 $item->save();
 
                 /** @var Product $product */
                 $product = $products[$item->product_id];
-                $this->inventory->receive($product, $item->quantity, $item->unit_cost, StockMovementType::Purchase, $occurredOn, $by, $purchase);
+                $this->inventory->receive($product, $item->quantity, $item->unit_cost, StockMovementType::Purchase, $occurredOn, $by, $purchase, expiresOn: $item->expires_on);
             }
 
             return $purchase->load('items');

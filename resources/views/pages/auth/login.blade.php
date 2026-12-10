@@ -9,6 +9,22 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        {{-- Shown by resources/js/app.js's reload after a page expired. --}}
+        <div id="session-ended" hidden>
+            <flux:callout icon="clock" color="amber" :text="__('You were signed out because the page was open a long time. Sign in again to carry on.')" />
+        </div>
+        <script>
+            (() => {
+                const key = 'shop-ledger.session-ended';
+
+                if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 120000) {
+                    document.getElementById('session-ended').hidden = false;
+                }
+
+                sessionStorage.removeItem(key);
+            })();
+        </script>
+
         <x-passkey-verify />
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">

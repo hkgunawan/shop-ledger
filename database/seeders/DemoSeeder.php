@@ -59,6 +59,9 @@ class DemoSeeder extends Seeder
     /** @var array<int, int> product id => the supplier's usual price */
     private array $usualCost = [];
 
+    /** @var array<int, int|null> product id => days from delivery to the expiry date printed on it */
+    private array $shelfDays = [];
+
     public function run(): void
     {
         if (User::query()->exists()) {
@@ -143,29 +146,30 @@ class DemoSeeder extends Seeder
     {
         $catalog = [
             'Pupuk' => [
-                ['Pupuk Urea 50 kg', 'sak', 365_000, 355_000, 380_000, 330_000, 5, 20],
-                ['Pupuk NPK 15-15-15 50 kg', 'sak', 395_000, 385_000, 410_000, 360_000, 5, 15],
-                ['Pupuk ZA 50 kg', 'sak', 245_000, 238_000, 255_000, 220_000, 4, 12],
-                ['Pupuk Kandang Organik 25 kg', 'sak', 35_000, 32_000, 38_000, 25_000, 10, 40],
+                ['Pupuk Urea 50 kg', 'sak', 365_000, 355_000, 380_000, 330_000, 5, 20, null],
+                ['Pupuk NPK 15-15-15 50 kg', 'sak', 395_000, 385_000, 410_000, 360_000, 5, 15, null],
+                ['Pupuk ZA 50 kg', 'sak', 245_000, 238_000, 255_000, 220_000, 4, 12, null],
+                ['Pupuk Kandang Organik 25 kg', 'sak', 35_000, 32_000, 38_000, 25_000, 10, 40, null],
             ],
             'Benih' => [
-                ['Benih Padi Ciherang 5 kg', 'bungkus', 75_000, 72_000, 80_000, 62_000, 10, 30],
-                ['Benih Jagung Hibrida 1 kg', 'bungkus', 95_000, 90_000, 100_000, 80_000, 10, 25],
-                ['Benih Cabai Rawit 10 g', 'sachet', 25_000, 23_000, 27_000, 18_000, 15, 40],
+                ['Benih Padi Ciherang 5 kg', 'bungkus', 75_000, 72_000, 80_000, 62_000, 10, 30, 120],
+                ['Benih Jagung Hibrida 1 kg', 'bungkus', 95_000, 90_000, 100_000, 80_000, 10, 25, 180],
+                ['Benih Cabai Rawit 10 g', 'sachet', 25_000, 23_000, 27_000, 18_000, 15, 40, 45],
+                ['Benih Semangka 20 g', 'sachet', 60_000, 56_000, 64_000, 45_000, 8, 24, 240],
             ],
             'Obat Tanaman' => [
-                ['Insektisida Cair 500 ml', 'botol', 85_000, 81_000, 90_000, 70_000, 6, 18],
-                ['Fungisida Serbuk 250 g', 'bungkus', 65_000, 62_000, 69_000, 52_000, 6, 16],
-                ['Herbisida 1 liter', 'botol', 110_000, 105_000, 116_000, 92_000, 5, 12],
+                ['Insektisida Cair 500 ml', 'botol', 85_000, 81_000, 90_000, 70_000, 6, 18, 365],
+                ['Fungisida Serbuk 250 g', 'bungkus', 65_000, 62_000, 69_000, 52_000, 6, 16, 70],
+                ['Herbisida 1 liter', 'botol', 110_000, 105_000, 116_000, 92_000, 5, 12, 720],
             ],
             'Alat Pertanian' => [
-                ['Cangkul Baja', 'buah', 120_000, 112_000, 128_000, 95_000, 3, 8],
-                ['Sprayer Elektrik 16 liter', 'buah', 650_000, 620_000, 690_000, 540_000, 2, 4],
-                ['Sabit', 'buah', 45_000, 42_000, 48_000, 33_000, 4, 10],
+                ['Cangkul Baja', 'buah', 120_000, 112_000, 128_000, 95_000, 3, 8, null],
+                ['Sprayer Elektrik 16 liter', 'buah', 650_000, 620_000, 690_000, 540_000, 2, 4, null],
+                ['Sabit', 'buah', 45_000, 42_000, 48_000, 33_000, 4, 10, null],
             ],
             'Pakan Ternak' => [
-                ['Pakan Ayam Petelur 50 kg', 'sak', 420_000, 410_000, 435_000, 385_000, 4, 10],
-                ['Dedak Halus 25 kg', 'sak', 95_000, 90_000, 100_000, 78_000, 8, 20],
+                ['Pakan Ayam Petelur 50 kg', 'sak', 420_000, 410_000, 435_000, 385_000, 4, 10, null],
+                ['Dedak Halus 25 kg', 'sak', 95_000, 90_000, 100_000, 78_000, 8, 20, null],
             ],
         ];
 
@@ -175,7 +179,7 @@ class DemoSeeder extends Seeder
         foreach ($catalog as $categoryName => $items) {
             $category = app(SaveCategory::class)->handle($this->owner, null, ['name' => $categoryName]);
 
-            foreach ($items as [$name, $unit, $retail, $trader, $credit, $cost, $minStock, $restockTo]) {
+            foreach ($items as [$name, $unit, $retail, $trader, $credit, $cost, $minStock, $restockTo, $shelfDays]) {
                 $product = app(SaveProduct::class)->handle($this->owner, null, [
                     'category_id' => $category->id,
                     'name' => $name,
@@ -190,6 +194,7 @@ class DemoSeeder extends Seeder
 
                 $this->restockTo[$product->id] = $restockTo;
                 $this->usualCost[$product->id] = $cost;
+                $this->shelfDays[$product->id] = $shelfDays;
                 $products[] = $product;
             }
         }
@@ -215,12 +220,14 @@ class DemoSeeder extends Seeder
     {
         $customers = [];
 
-        foreach (['Pak Darto', 'Bu Sri Wahyuni', 'Pak Slamet', 'Kelompok Tani Subur', 'Bu Lastri', 'Pak Joko Susilo'] as $index => $name) {
+        foreach (['Pak Darto', 'Bu Sri Wahyuni', 'Pak Slamet', 'Kelompok Tani Subur', 'Bu Lastri', 'Pak Joko Susilo', 'Kios Tani Makmur'] as $index => $name) {
             $customers[] = app(SaveContact::class)->handle($this->owner, new Customer, [
                 'name' => $name,
                 'phone' => '0813-0000-00'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
                 'address' => 'Desa Contoh',
-                'notes' => null,
+                'notes' => $name === 'Kios Tani Makmur' ? 'Kios di pasar desa, beli untuk dijual lagi.' : null,
+                // A kiosk resells what it buys, so it pays the trader price for cash.
+                'is_trader' => $name === 'Kios Tani Makmur',
             ]);
         }
 
@@ -245,6 +252,7 @@ class DemoSeeder extends Seeder
                     'product_id' => $product->id,
                     'quantity' => $this->restockTo[$product->id],
                     'unit_cost' => $this->usualCost[$product->id],
+                    'expires_on' => $this->expiryFor($product, $day),
                 ], $chunk),
             ]);
         }
@@ -274,11 +282,12 @@ class DemoSeeder extends Seeder
             }
 
             $items = array_map(fn (int $id) => ['product_id' => $id, 'quantity' => min($inStock[$id], $this->random->getInt(1, 3))], $picked);
-            $withCustomer = $this->chance(35);
-            $credit = $withCustomer && $this->chance(55);
+            $customer = $this->chance(35) ? $this->pick($customers) : null;
+            // The kiosk pays cash, at the trader price; farmers often pay after the harvest.
+            $credit = $customer !== null && ! $customer->is_trader && $this->chance(55);
 
             app(RecordSale::class)->handle($this->chance(80) ? $this->cashier : $this->owner, [
-                'customer_id' => $withCustomer ? $this->pick($customers)->id : null,
+                'customer_id' => $customer?->id,
                 'payment_type' => $credit ? 'credit' : 'cash',
                 'occurred_on' => $day->toDateString(),
                 'due_on' => $credit ? $day->addDays($this->random->getInt(0, 1) === 0 ? 14 : 30)->toDateString() : null,
@@ -353,7 +362,7 @@ class DemoSeeder extends Seeder
 
         $credit = $this->chance(50);
         $supplier = $this->pick($suppliers);
-        $items = $low->map(function (Product $product) {
+        $items = $low->map(function (Product $product) use ($day) {
             $base = $this->usualCost[$product->id];
 
             return [
@@ -361,6 +370,7 @@ class DemoSeeder extends Seeder
                 'quantity' => max(1, $this->restockTo[$product->id] - $product->stock),
                 // Suppliers raise prices a little over time, so the average cost moves.
                 'unit_cost' => (int) (round($base * (1 + $this->random->getInt(0, 6) / 100) / 100) * 100),
+                'expires_on' => $this->expiryFor($product, $day),
             ];
         })->values()->all();
 
@@ -376,6 +386,18 @@ class DemoSeeder extends Seeder
             'supplier_invoice_no' => 'INV-'.$day->format('ymd'),
             'items' => $items,
         ]);
+    }
+
+    /**
+     * The date printed on a delivery of seed or farm chemicals; the short
+     * shelf lives make the demo show stock that expires soon, and some
+     * that already has.
+     */
+    private function expiryFor(Product $product, CarbonImmutable $day): ?string
+    {
+        $days = $this->shelfDays[$product->id] ?? null;
+
+        return $days === null ? null : $day->addDays($days)->toDateString();
     }
 
     private function paySuppliers(CarbonImmutable $day): void

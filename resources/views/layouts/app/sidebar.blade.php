@@ -37,8 +37,11 @@
 
                 @can('manage-catalog')
                     <flux:sidebar.group :heading="__('Catalog')" class="grid">
-                        <flux:sidebar.item icon="cube" :href="route('products.index')" :current="request()->routeIs('products.*')" wire:navigate>
+                        <flux:sidebar.item icon="cube" :href="route('products.index')" :current="request()->routeIs('products.index', 'products.create', 'products.edit', 'products.import')" wire:navigate>
                             {{ __('Products') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="calendar-days" :href="route('products.expiry')" :current="request()->routeIs('products.expiry')" wire:navigate>
+                            {{ __('Expiry dates') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="tag" :href="route('categories.index')" :current="request()->routeIs('categories.*')" wire:navigate>
                             {{ __('Categories') }}

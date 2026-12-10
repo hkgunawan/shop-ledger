@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use App\Support\Decimal;
 use App\Support\Money;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -28,7 +29,7 @@ new #[Title('New purchase')] class extends Component {
 
     public string $search = '';
 
-    /** @var list<array{product_id: int, quantity: int|string, unit_cost: int|string}> */
+    /** @var list<array{product_id: int, quantity: int|string, unit_cost: int|string, expires_on: string}> */
     public array $lines = [];
 
     public function mount(): void
@@ -58,12 +59,20 @@ new #[Title('New purchase')] class extends Component {
             return new Collection;
         }
 
+        return $this->matching($term)->limit(8)->get();
+    }
+
+    /**
+     * Products for a search: an exact code first, then names that contain it.
+     *
+     * @return Builder<Product>
+     */
+    private function matching(string $term): Builder
+    {
         return Product::query()->available()
             ->where(fn ($query) => $query->where('name', 'like', '%'.$term.'%')->orWhere('sku', $term))
             ->orderByRaw('CASE WHEN sku = ? THEN 0 ELSE 1 END', [$term])
-            ->orderBy('name')
-            ->limit(8)
-            ->get();
+            ->orderBy('name');
     }
 
     /**
@@ -94,18 +103,33 @@ new #[Title('New purchase')] class extends Component {
             'product_id' => $productId,
             'quantity' => 1,
             'unit_cost' => (string) ($lastCost ?? Decimal::toRupiah($product->average_cost)),
+            'expires_on' => '',
         ];
         $this->search = '';
         unset($this->products);
     }
 
-    public function addFirst(): void
+    /**
+     * Enter in the search box, typed or scanned: the browser sends what was
+     * in the box and empties it at once, so a fast second scan is not lost.
+     */
+    public function addCode(string $term): void
     {
-        $first = $this->results->first();
+        $term = trim($term);
 
-        if ($first !== null) {
-            $this->add($first->id);
+        if ($term === '') {
+            return;
         }
+
+        $product = $this->matching($term)->first();
+
+        if ($product === null) {
+            Flux::toast(variant: 'danger', text: __('No product matches “:term”.', ['term' => $term]));
+
+            return;
+        }
+
+        $this->add($product->id);
     }
 
     public function remove(int $index): void
@@ -116,7 +140,7 @@ new #[Title('New purchase')] class extends Component {
     }
 
     /**
-     * @param  array{product_id: int, quantity: int|string, unit_cost: int|string}  $line
+     * @param  array{product_id: int, quantity: int|string, unit_cost: int|string, expires_on: string}  $line
      */
     public function lineTotal(array $line): int
     {
@@ -146,6 +170,7 @@ new #[Title('New purchase')] class extends Component {
                 'product_id' => (int) $line['product_id'],
                 'quantity' => $line['quantity'],
                 'unit_cost' => Money::parse($line['unit_cost']),
+                'expires_on' => ($line['expires_on'] ?? '') === '' ? null : $line['expires_on'],
             ], $this->lines),
         ]);
 
@@ -156,14 +181,14 @@ new #[Title('New purchase')] class extends Component {
 }; ?>
 
 <div>
-    <x-page-header :title="__('New purchase')" :subtitle="__('Stock goes up and each product\'s average cost is updated when you save.')" />
+    <x-page-header :title="__('New purchase')" :subtitle="__('Stock goes up and each product\'s average cost is updated when you save. Fill in the expiry date for seed and farm chemicals.')" />
 
     <form wire:submit="save" class="grid gap-8 lg:grid-cols-3">
         <div class="min-w-0 space-y-4 lg:col-span-2">
-            <div class="relative">
+            <div class="relative" x-data>
                 <flux:input
                     wire:model.live.debounce.200ms="search"
-                    wire:keydown.enter.prevent="addFirst"
+                    x-on:keydown.enter.prevent="const term = $event.target.value; $event.target.value = ''; $event.target.dispatchEvent(new Event('input')); $wire.addCode(term)"
                     :label="__('Add a product')"
                     :placeholder="__('Type a name or scan a code')"
                     icon="magnifying-glass"
@@ -194,6 +219,7 @@ new #[Title('New purchase')] class extends Component {
                     <flux:table.column>{{ __('Product') }}</flux:table.column>
                     <flux:table.column>{{ __('Quantity') }}</flux:table.column>
                     <flux:table.column>{{ __('Cost per unit') }}</flux:table.column>
+                    <flux:table.column>{{ __('Expiry date') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Line total') }}</flux:table.column>
                     <flux:table.column></flux:table.column>
                 </flux:table.columns>
@@ -214,6 +240,10 @@ new #[Title('New purchase')] class extends Component {
                                 <flux:input inputmode="numeric" wire:model.live.debounce.300ms="lines.{{ $index }}.unit_cost" class="w-36" size="sm" :aria-label="__('Cost per unit')" />
                                 <flux:error :name="'items.'.$index.'.unit_cost'" />
                             </flux:table.cell>
+                            <flux:table.cell>
+                                <flux:input type="date" wire:model="lines.{{ $index }}.expires_on" class="w-40" size="sm" :aria-label="__('Expiry date')" />
+                                <flux:error :name="'items.'.$index.'.expires_on'" />
+                            </flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums font-medium">@money($this->lineTotal($line))</flux:table.cell>
                             <flux:table.cell align="end">
                                 <flux:button type="button" variant="ghost" size="sm" icon="x-mark" wire:click="remove({{ $index }})" :aria-label="__('Remove')" />
@@ -221,7 +251,7 @@ new #[Title('New purchase')] class extends Component {
                         </flux:table.row>
                     @empty
                         <flux:table.row>
-                            <flux:table.cell colspan="5" class="text-center text-zinc-500">{{ __('No products yet. Search above to add one.') }}</flux:table.cell>
+                            <flux:table.cell colspan="6" class="text-center text-zinc-500">{{ __('No products yet. Search above to add one.') }}</flux:table.cell>
                         </flux:table.row>
                     @endforelse
                 </flux:table.rows>

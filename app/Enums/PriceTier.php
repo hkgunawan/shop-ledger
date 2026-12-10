@@ -2,28 +2,34 @@
 
 namespace App\Enums;
 
+use App\Models\Customer;
+
 /**
  * Every product has three prices. Which one applies is decided on the server
  * from who buys and how they pay, never taken from the browser.
  */
 enum PriceTier: string
 {
-    /** Walk-in buyer, no customer record: always cash. */
+    /** Anyone paying cash: a walk-in buyer, or a customer who isn't a trader. */
     case Retail = 'retail';
 
-    /** Known customer paying cash (traders who resell). */
+    /** A customer marked as a trader (who resells), paying cash. */
     case Trader = 'trader';
 
-    /** Known customer buying on credit ("bon"). */
+    /** A customer buying on credit ("bon"). */
     case Credit = 'credit';
 
-    public static function for(bool $hasCustomer, PaymentType $paymentType): self
+    public static function for(?Customer $customer, PaymentType $paymentType): self
     {
-        if (! $hasCustomer) {
+        if ($customer === null) {
             return self::Retail;
         }
 
-        return $paymentType === PaymentType::Credit ? self::Credit : self::Trader;
+        if ($paymentType === PaymentType::Credit) {
+            return self::Credit;
+        }
+
+        return $customer->is_trader ? self::Trader : self::Retail;
     }
 
     public function priceColumn(): string

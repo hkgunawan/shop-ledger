@@ -46,7 +46,7 @@ final class SaveProduct
 
         $creating = $product === null;
 
-        /** @var array{category_id: int, name: string, sku: string|null, unit: string, description: string|null, retail_price: int, trader_price: int, credit_price: int, min_stock: int, opening_quantity?: int|null, opening_unit_cost?: int|null} $data */
+        /** @var array{category_id: int, name: string, sku: string|null, unit: string, description: string|null, retail_price: int, trader_price: int, credit_price: int, min_stock: int, opening_quantity?: int|null, opening_unit_cost?: int|null, opening_expires_on?: string|null} $data */
         $data = Validator::make($input + ['image' => $image], [
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')],
             'name' => ['required', 'string', 'max:255'],
@@ -59,6 +59,7 @@ final class SaveProduct
             'min_stock' => ['required', 'integer', 'min:0', 'max:100000000'],
             'opening_quantity' => $creating ? ['nullable', 'integer', 'min:0', 'max:100000000'] : ['prohibited'],
             'opening_unit_cost' => $creating ? ['nullable', 'required_unless:opening_quantity,null,0', 'integer', 'min:0', 'max:10000000000'] : ['prohibited'],
+            'opening_expires_on' => $creating ? ['nullable', 'date_format:Y-m-d', 'after:today'] : ['prohibited'],
             'image' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(2 * 1024)],
         ])->validate();
 
@@ -100,6 +101,7 @@ final class SaveProduct
                         StockMovementType::Opening,
                         CarbonImmutable::today(),
                         $by,
+                        expiresOn: isset($data['opening_expires_on']) ? CarbonImmutable::parse($data['opening_expires_on'])->startOfDay() : null,
                     );
                 }
 

@@ -79,8 +79,10 @@ Everything except the receipt printer can be tried at home, on any Windows compu
    - a firewall rule that lets the shop Wi-Fi reach Shop Ledger;
    - the computer staying awake, if you answered yes.
 6. Shop Ledger opens. Sign in as the owner, then:
-   - fill in **Shop details** (Data toko): they are printed on every receipt;
-   - add the staff accounts, categories and products with their opening stock.
+   - fill in **Shop details** (Data toko): they are printed on every receipt. Further down, set the usual credit term in days (about 120 when farmers pay after the harvest);
+   - add the staff accounts and the categories;
+   - add the products with their opening stock. A list already kept in Excel comes in at once: save it as CSV, then **Barang → Masukkan dari spreadsheet**. Fill in the expiry date of seed and farm chemicals;
+   - in **Pelanggan**, tick **Pedagang** for kiosks that buy to resell: only they get the trader price when they pay cash.
 
 The **Shop Ledger** icon on the desktop opens it in a window of its own. It starts by itself whenever someone signs in to Windows. After a restart, sign in to Windows and it's back within seconds.
 

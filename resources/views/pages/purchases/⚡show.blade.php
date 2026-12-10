@@ -151,6 +151,9 @@ new #[Title('Purchase')] class extends Component {
                                 @if ($returned > 0)
                                     <flux:badge size="sm" color="amber" class="ms-1">{{ __(':count sent back', ['count' => $returned]) }}</flux:badge>
                                 @endif
+                                @if ($item->expires_on)
+                                    <div class="text-xs text-zinc-500">{{ __('Expires :date', ['date' => $item->expires_on->translatedFormat('j M Y')]) }}</div>
+                                @endif
                             </flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums">{{ $item->quantity }} {{ $item->product->unit }}</flux:table.cell>
                             <flux:table.cell align="end" class="tabular-nums">@money($item->unit_cost)</flux:table.cell>

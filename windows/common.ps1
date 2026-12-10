@@ -157,6 +157,17 @@ function Read-ShopEnv {
     return $values
 }
 
+# Phones stay signed in for a whole shop day (12 hours) instead of Laravel's
+# 2 hours, so a cashier is not sent to the sign-in page at noon. Only the old
+# default is replaced: a length someone chose stays.
+function Update-ShopSessionLength {
+    $length = (Read-ShopEnv)['SESSION_LIFETIME']
+
+    if (-not $length -or $length -eq '120') {
+        Set-ShopEnv @{ SESSION_LIFETIME = '720' }
+    }
+}
+
 # Sets settings in .env: replaces the line (also a commented-out example
 # line) or adds one. Windows paths go in single quotes, which Laravel reads
 # as they are, backslashes included.

@@ -2,6 +2,7 @@
 
 use App\Enums\Ability;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\ProductExportController;
 use App\Http\Controllers\ReceiptController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,9 @@ Route::middleware(['auth'])->group(function () {
         Route::livewire('products', 'pages::products.index')->name('products.index');
         Route::livewire('products/new', 'pages::products.form')->name('products.create');
         Route::livewire('products/{product}/edit', 'pages::products.form')->whereNumber('product')->name('products.edit');
+        Route::livewire('products/expiry', 'pages::products.expiry')->name('products.expiry');
+        Route::livewire('products/import', 'pages::products.import')->name('products.import');
+        Route::get('products/export', ProductExportController::class)->name('products.export');
         Route::livewire('categories', 'pages::catalog.categories')->name('categories.index');
         Route::livewire('customers', 'pages::catalog.customers')->name('customers.index');
         Route::livewire('suppliers', 'pages::catalog.suppliers')->name('suppliers.index');

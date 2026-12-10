@@ -64,7 +64,7 @@ test('each role reaches exactly the pages it should', function (Role $role, arra
     $pages = [
         'dashboard', 'sales.index', 'sales.create', 'sales.show', 'sales.receipt',
         'purchases.index', 'purchases.create', 'purchases.show',
-        'products.index', 'products.create', 'products.edit', 'categories.index', 'customers.index', 'suppliers.index',
+        'products.index', 'products.create', 'products.edit', 'products.expiry', 'products.import', 'products.export', 'categories.index', 'customers.index', 'suppliers.index',
         'users.index', 'cash.index', 'shop-settings',
         'reports.profit', 'reports.receivables', 'reports.payables', 'reports.sales', 'reports.stock', 'reports.stock-card',
     ];
@@ -77,7 +77,7 @@ test('each role reaches exactly the pages it should', function (Role $role, arra
     }
 })->with([
     'owner' => [Role::Owner, []],
-    'admin' => [Role::Admin, ['dashboard', 'products.index', 'products.create', 'products.edit', 'categories.index', 'customers.index', 'suppliers.index', 'users.index']],
+    'admin' => [Role::Admin, ['dashboard', 'products.index', 'products.create', 'products.edit', 'products.expiry', 'products.import', 'products.export', 'categories.index', 'customers.index', 'suppliers.index', 'users.index']],
     'cashier' => [Role::Cashier, ['dashboard', 'sales.index', 'sales.create', 'sales.show', 'sales.receipt', 'cash.index']],
 ]);
 

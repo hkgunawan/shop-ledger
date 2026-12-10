@@ -291,6 +291,7 @@ if ($fresh) {
 }
 
 Set-ShopEnv $changes
+Update-ShopSessionLength
 
 if (-not (Read-ShopEnv)['APP_KEY']) {
     Invoke-ShopArtisan key:generate --force --no-interaction

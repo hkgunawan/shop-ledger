@@ -16,11 +16,11 @@ test('a purchase can be entered from the screen, with the last cost filled in', 
     buy($this->owner, $this->supplier, [['product_id' => $this->product->id, 'quantity' => 1, 'unit_cost' => 250_000]]);
 
     Livewire::test('pages::purchases.create')
-        ->set('search', 'NPK16')
-        ->call('addFirst')
+        ->call('addCode', 'NPK16')
         ->assertSet('lines.0.unit_cost', '250000')
         ->set('lines.0.quantity', 4)
         ->set('lines.0.unit_cost', '240.000')
+        ->set('lines.0.expires_on', ymd(400))
         ->set('supplierId', (string) $this->supplier->id)
         ->set('paymentType', 'credit')
         ->set('invoiceNo', 'UPJ/0042')
@@ -32,6 +32,7 @@ test('a purchase can be entered from the screen, with the last cost filled in', 
 
     expect($purchase->total)->toBe(960_000)
         ->and($purchase->supplier_invoice_no)->toBe('UPJ/0042')
+        ->and($purchase->items->first()->expires_on->toDateString())->toBe(ymd(400))
         ->and($this->product->refresh()->stock)->toBe(5);
 });
 

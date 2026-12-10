@@ -6,6 +6,7 @@ use App\Support\BackupStatus;
 use App\Support\CashierLimits;
 use App\Support\Demo;
 use App\Support\LanAddresses;
+use App\Support\ShopDefaults;
 use App\Support\ShopProfile;
 use Flux\Flux;
 use Illuminate\Support\Facades\Gate;
@@ -65,6 +66,10 @@ new #[Title('Shop details')] class extends Component {
 
     public string $daysBack = '';
 
+    public string $creditDays = '';
+
+    public string $expiryWarningDays = '';
+
     public function mount(): void
     {
         $shop = ShopProfile::current();
@@ -78,6 +83,11 @@ new #[Title('Shop details')] class extends Component {
 
         $this->discountPercent = (string) $limits->discountPercent;
         $this->daysBack = (string) $limits->daysBack;
+
+        $defaults = ShopDefaults::current();
+
+        $this->creditDays = (string) $defaults->creditDays;
+        $this->expiryWarningDays = (string) $defaults->expiryWarningDays;
     }
 
     public function save(): void
@@ -120,6 +130,24 @@ new #[Title('Shop details')] class extends Component {
 
         Flux::toast(variant: 'success', text: __('Cashier limits saved.'));
     }
+
+    public function saveDefaults(): void
+    {
+        Gate::authorize(Ability::ManageSettings->value);
+
+        if (Demo::refuses()) {
+            return;
+        }
+
+        $data = $this->validate([
+            'creditDays' => ['required', 'integer', 'min:1', 'max:'.ShopDefaults::MAX_DAYS],
+            'expiryWarningDays' => ['required', 'integer', 'min:1', 'max:'.ShopDefaults::MAX_DAYS],
+        ]);
+
+        ShopDefaults::save((int) $data['creditDays'], (int) $data['expiryWarningDays']);
+
+        Flux::toast(variant: 'success', text: __('Credit and expiry settings saved.'));
+    }
 }; ?>
 
 <div class="max-w-xl">
@@ -148,6 +176,18 @@ new #[Title('Shop details')] class extends Component {
                 <flux:input type="number" min="0" max="100" step="1" wire:model="discountPercent" :label="__('Biggest discount on one line (%)')" :description="__('0 means only the owner can give a discount.')" required />
                 <flux:input type="number" min="0" :max="CashierLimits::MAX_DAYS_BACK" step="1" wire:model="daysBack" :label="__('How many days back a sale, payment or return may be dated')" :description="__('1 lets yesterday\'s paper notes be typed in today. 0 means today only.')" required />
                 <flux:button type="submit" variant="primary">{{ __('Save limits') }}</flux:button>
+            </fieldset>
+        </form>
+    </section>
+
+    <section class="mt-12" data-test="credit-and-expiry">
+        <flux:heading size="lg">{{ __('Credit and expiry') }}</flux:heading>
+
+        <form wire:submit="saveDefaults" class="mt-5">
+            <fieldset @disabled(\App\Support\Demo::enabled()) class="min-w-0 space-y-5">
+                <flux:input type="number" min="1" :max="ShopDefaults::MAX_DAYS" step="1" wire:model="creditDays" :label="__('Days to pay for a credit sale')" :description="__('The due date the counter screen suggests. About 120 for pay-after-harvest. The cashier can still change it on each sale.')" required />
+                <flux:input type="number" min="1" :max="ShopDefaults::MAX_DAYS" step="1" wire:model="expiryWarningDays" :label="__('Warn this many days before stock expires')" :description="__('For seed and farm chemicals with an expiry date on the delivery.')" required />
+                <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
             </fieldset>
         </form>
     </section>

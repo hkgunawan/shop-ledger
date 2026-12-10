@@ -16,9 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $phone
  * @property string|null $address
  * @property string|null $notes
+ * @property bool $is_trader
  * @property CarbonImmutable|null $archived_at
  */
-#[Fillable(['name', 'phone', 'address', 'notes'])]
+#[Fillable(['name', 'phone', 'address', 'notes', 'is_trader'])]
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
@@ -26,7 +27,7 @@ class Customer extends Model
 
     protected function casts(): array
     {
-        return ['archived_at' => 'datetime'];
+        return ['archived_at' => 'datetime', 'is_trader' => 'boolean'];
     }
 
     /**

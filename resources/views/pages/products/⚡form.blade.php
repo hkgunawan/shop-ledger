@@ -40,6 +40,8 @@ new #[Title('Product')] class extends Component {
 
     public string $openingUnitCost = '';
 
+    public string $openingExpiresOn = '';
+
     /** @var TemporaryUploadedFile|null */
     public $photo = null;
 
@@ -88,6 +90,7 @@ new #[Title('Product')] class extends Component {
         if ($creating) {
             $input['opening_quantity'] = $this->openingQuantity === '' ? null : $this->openingQuantity;
             $input['opening_unit_cost'] = Money::parse($this->openingUnitCost);
+            $input['opening_expires_on'] = $this->openingExpiresOn === '' ? null : $this->openingExpiresOn;
         }
 
         // Every visitor shares the demo, so it never keeps an uploaded photo.
@@ -122,7 +125,7 @@ new #[Title('Product')] class extends Component {
 
         <flux:fieldset>
             <flux:legend>{{ __('Prices') }}</flux:legend>
-            <flux:description>{{ __('Retail is for walk-in buyers, trader for known customers paying cash, credit for customers who pay later.') }}</flux:description>
+            <flux:description>{{ __('Retail is for walk-in buyers and farmers paying cash, trader for customers marked as traders paying cash, credit for anyone who pays later.') }}</flux:description>
             <div class="mt-3 grid gap-4 sm:grid-cols-3">
                 <flux:input inputmode="numeric" wire:model="retailPrice" :label="__('Retail')" prefix="Rp" required />
                 <flux:input inputmode="numeric" wire:model="traderPrice" :label="__('Trader')" prefix="Rp" required />
@@ -139,12 +142,14 @@ new #[Title('Product')] class extends Component {
             <flux:fieldset>
                 <flux:legend>{{ __('Opening stock (optional)') }}</flux:legend>
                 <flux:description>{{ __('What is on the shelf today. After this, stock only changes through purchases, sales, returns and stock counts.') }}</flux:description>
-                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                <div class="mt-3 grid gap-4 sm:grid-cols-3">
                     <flux:input type="number" min="0" step="1" wire:model="openingQuantity" :label="__('Quantity')" />
                     <flux:input inputmode="numeric" wire:model="openingUnitCost" :label="__('Cost per unit')" prefix="Rp" />
+                    <flux:input type="date" wire:model="openingExpiresOn" :label="__('Expiry date (optional)')" :min="now()->addDay()->toDateString()" />
                 </div>
                 <flux:error name="opening_quantity" />
                 <flux:error name="opening_unit_cost" />
+                <flux:error name="opening_expires_on" />
             </flux:fieldset>
         @else
             <flux:callout icon="information-circle" :text="__('Stock (:count :unit) changes only through purchases, sales, returns and stock counts.', ['count' => $product->stock, 'unit' => $product->unit])" />

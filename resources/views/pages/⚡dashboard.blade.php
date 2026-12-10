@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\Ability;
+use App\Reports\ExpiryReport;
 use App\Reports\Reminders;
 use App\Support\BackupStatus;
+use App\Support\ShopDefaults;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -13,6 +15,21 @@ new #[Title('Dashboard')] class extends Component {
     public function reminders(): Reminders
     {
         return app(Reminders::class);
+    }
+
+    /**
+     * Stock that expires soon, for whoever looks after the catalogue.
+     *
+     * @return \Illuminate\Support\Collection<int, array{product: \App\Models\Product, quantity: int, expires_on: \Carbon\CarbonImmutable, days_left: int}>
+     */
+    #[Computed]
+    public function expiring(): \Illuminate\Support\Collection
+    {
+        if (Gate::denies(Ability::ManageCatalog->value)) {
+            return collect();
+        }
+
+        return app(ExpiryReport::class)->expiringWithin(ShopDefaults::current()->expiryWarningDays);
     }
 
     /**
@@ -72,7 +89,7 @@ new #[Title('Dashboard')] class extends Component {
         $lowStock = auth()->user()->can('manage-catalog') || auth()->user()->can('buy') ? $this->reminders->lowStock() : collect();
     @endphp
 
-    @if ($customerDebts->isEmpty() && $supplierDebts->isEmpty() && $lowStock->isEmpty() && $this->backupProblems === [])
+    @if ($customerDebts->isEmpty() && $supplierDebts->isEmpty() && $lowStock->isEmpty() && $this->expiring->isEmpty() && $this->backupProblems === [])
         <flux:callout icon="check-circle" color="green" :heading="__('Nothing needs your attention today.')" />
     @endif
 
@@ -141,6 +158,31 @@ new #[Title('Dashboard')] class extends Component {
                                 <flux:table.cell>{{ $product->name }}</flux:table.cell>
                                 <flux:table.cell align="end" class="tabular-nums"><flux:badge color="red" size="sm">{{ $product->stock }} {{ $product->unit }}</flux:badge></flux:table.cell>
                                 <flux:table.cell align="end" class="tabular-nums">{{ $product->min_stock }}</flux:table.cell>
+                            </flux:table.row>
+                        @endforeach
+                    </flux:table.rows>
+                </flux:table>
+            </section>
+        @endif
+
+        @if ($this->expiring->isNotEmpty())
+            <section class="min-w-0" data-test="expiring">
+                <div class="mb-2 flex items-baseline justify-between gap-4">
+                    <flux:heading size="lg">{{ __('Stock expiring within :days days', ['days' => \App\Support\ShopDefaults::current()->expiryWarningDays]) }}</flux:heading>
+                    <flux:link :href="route('products.expiry')" wire:navigate class="text-sm">{{ __('All expiry dates') }}</flux:link>
+                </div>
+                <flux:table>
+                    <flux:table.columns>
+                        <flux:table.column>{{ __('Product') }}</flux:table.column>
+                        <flux:table.column align="end">{{ __('Quantity') }}</flux:table.column>
+                        <flux:table.column>{{ __('Expiry date') }}</flux:table.column>
+                    </flux:table.columns>
+                    <flux:table.rows>
+                        @foreach ($this->expiring as $batch)
+                            <flux:table.row :key="'e'.$batch['product']->id.'-'.$batch['expires_on']->toDateString()">
+                                <flux:table.cell class="whitespace-normal">{{ $batch['product']->name }}</flux:table.cell>
+                                <flux:table.cell align="end" class="tabular-nums">{{ $batch['quantity'] }} {{ $batch['product']->unit }}</flux:table.cell>
+                                <flux:table.cell><x-expiry-badge :days-left="$batch['days_left']" /></flux:table.cell>
                             </flux:table.row>
                         @endforeach
                     </flux:table.rows>

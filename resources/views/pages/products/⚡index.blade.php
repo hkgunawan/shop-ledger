@@ -112,6 +112,7 @@ new #[Title('Products')] class extends Component {
 <div>
     <x-page-header :title="__('Products')">
         <x-slot:actions>
+            <flux:button icon="arrow-up-tray" :href="route('products.import')" wire:navigate>{{ __('Import from a spreadsheet') }}</flux:button>
             <flux:button variant="primary" icon="plus" :href="route('products.create')" wire:navigate>{{ __('New product') }}</flux:button>
         </x-slot:actions>
     </x-page-header>

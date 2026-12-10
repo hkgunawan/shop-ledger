@@ -30,8 +30,13 @@ test('the price comes from the product, never from the browser', function () {
         ->and($sale->items->first()->unit_price)->toBe(10_000);
 });
 
-test('the price tier follows who buys and how they pay', function (bool $withCustomer, string $paymentType, PriceTier $tier, int $total) {
-    $input = ['payment_type' => $paymentType, 'customer_id' => $withCustomer ? $this->customer->id : null];
+test('the price tier follows who buys and how they pay', function (?string $buyer, string $paymentType, PriceTier $tier, int $total) {
+    $customer = match ($buyer) {
+        'farmer' => $this->customer,
+        'trader' => Customer::factory()->trader()->create(),
+        default => null,
+    };
+    $input = ['payment_type' => $paymentType, 'customer_id' => $customer?->id];
 
     if ($paymentType === 'credit') {
         $input['due_on'] = ymd(14);
@@ -42,9 +47,11 @@ test('the price tier follows who buys and how they pay', function (bool $withCus
     expect($sale->price_tier)->toBe($tier)
         ->and($sale->total)->toBe($total);
 })->with([
-    'walk-in buyer paying cash' => [false, 'cash', PriceTier::Retail, 10_000],
-    'known customer paying cash' => [true, 'cash', PriceTier::Trader, 9_000],
-    'known customer on credit' => [true, 'credit', PriceTier::Credit, 11_000],
+    'walk-in buyer paying cash' => [null, 'cash', PriceTier::Retail, 10_000],
+    'known farmer paying cash' => ['farmer', 'cash', PriceTier::Retail, 10_000],
+    'trader paying cash' => ['trader', 'cash', PriceTier::Trader, 9_000],
+    'farmer on credit' => ['farmer', 'credit', PriceTier::Credit, 11_000],
+    'trader on credit' => ['trader', 'credit', PriceTier::Credit, 11_000],
 ]);
 
 test('a credit sale needs a customer and a due date', function () {

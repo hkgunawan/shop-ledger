@@ -32,6 +32,8 @@ new #[Title('Customers')] class extends Component {
 
     public string $notes = '';
 
+    public bool $isTrader = false;
+
     public function updated(string $property): void
     {
         if (in_array($property, ['search', 'archived'], true)) {
@@ -64,6 +66,7 @@ new #[Title('Customers')] class extends Component {
         $this->phone = (string) $record?->phone;
         $this->address = (string) $record?->address;
         $this->notes = (string) $record?->notes;
+        $this->isTrader = (bool) $record?->is_trader;
 
         Flux::modal('contact')->show();
     }
@@ -78,6 +81,7 @@ new #[Title('Customers')] class extends Component {
             'phone' => $this->phone,
             'address' => $this->address,
             'notes' => $this->notes,
+            'is_trader' => $this->isTrader,
         ]);
 
         unset($this->records);
@@ -116,7 +120,10 @@ new #[Title('Customers')] class extends Component {
         <flux:table.rows>
             @forelse ($this->records as $record)
                 <flux:table.row :key="$record->id">
-                    <flux:table.cell class="font-medium whitespace-normal">{{ $record->name }}</flux:table.cell>
+                    <flux:table.cell class="font-medium whitespace-normal">
+                        {{ $record->name }}
+                        @if ($record->is_trader)<flux:badge size="sm" color="blue" class="ms-1">{{ __('Trader') }}</flux:badge>@endif
+                    </flux:table.cell>
                     <flux:table.cell>{{ $record->phone ?? '—' }}</flux:table.cell>
                     <flux:table.cell class="whitespace-normal">{{ $record->address ?? '—' }}</flux:table.cell>
                     <flux:table.cell align="end">
@@ -139,6 +146,7 @@ new #[Title('Customers')] class extends Component {
             <flux:input wire:model="phone" :label="__('Phone')" type="tel" />
             <flux:textarea wire:model="address" :label="__('Address')" rows="2" />
             <flux:textarea wire:model="notes" :label="__('Notes')" rows="2" />
+            <flux:checkbox wire:model="isTrader" :label="__('Trader')" :description="__('Resells what they buy, such as a small kiosk: pays the trader price for cash. Leave it off for farmers.')" />
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
                 <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>

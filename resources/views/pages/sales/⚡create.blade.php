@@ -7,7 +7,9 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Support\CashierLimits;
 use App\Support\Money;
+use App\Support\ShopDefaults;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -39,7 +41,7 @@ new #[Title('New sale')] class extends Component {
     public function mount(): void
     {
         $this->occurredOn = now()->toDateString();
-        $this->dueOn = now()->addDays(30)->toDateString();
+        $this->dueOn = now()->addDays(ShopDefaults::current()->creditDays)->toDateString();
     }
 
     /**
@@ -63,12 +65,21 @@ new #[Title('New sale')] class extends Component {
             return new Collection;
         }
 
+        return $this->matching($term)->limit(8)->get();
+    }
+
+    /**
+     * Products for a search: an exact code first (what a scanner types),
+     * then names that contain the words.
+     *
+     * @return Builder<Product>
+     */
+    private function matching(string $term): Builder
+    {
         return Product::query()->available()
             ->where(fn ($query) => $query->where('name', 'like', '%'.$term.'%')->orWhere('sku', $term))
             ->orderByRaw('CASE WHEN sku = ? THEN 0 ELSE 1 END', [$term])
-            ->orderBy('name')
-            ->limit(8)
-            ->get();
+            ->orderBy('name');
     }
 
     /**
@@ -85,7 +96,9 @@ new #[Title('New sale')] class extends Component {
     #[Computed]
     public function tier(): PriceTier
     {
-        return PriceTier::for($this->customerId !== '', PaymentType::tryFrom($this->paymentType) ?? PaymentType::Cash);
+        $customer = $this->customerId === '' ? null : $this->customers->firstWhere('id', (int) $this->customerId);
+
+        return PriceTier::for($customer, PaymentType::tryFrom($this->paymentType) ?? PaymentType::Cash);
     }
 
     #[Computed]
@@ -111,15 +124,34 @@ new #[Title('New sale')] class extends Component {
     }
 
     /**
-     * Enter in the search box (or a barcode scanner) adds the best match.
+     * Enter in the search box, typed or from a barcode scanner, adds the
+     * best match for what was in the box. The browser sends that text with
+     * the call and empties the box at once, so a second scan typed while
+     * this one is still saving is never wiped out by the reply.
      */
-    public function addFirst(): void
+    public function addCode(string $term): void
     {
-        $first = $this->results->first();
+        $term = trim($term);
 
-        if ($first !== null) {
-            $this->add($first->id);
+        if ($term === '') {
+            return;
         }
+
+        $product = $this->matching($term)->first();
+
+        if ($product === null) {
+            Flux::toast(variant: 'danger', text: __('No product matches “:term”.', ['term' => $term]));
+
+            return;
+        }
+
+        if ($product->stock <= 0) {
+            Flux::toast(variant: 'warning', text: __(':product is out of stock.', ['product' => $product->name]));
+
+            return;
+        }
+
+        $this->add($product->id);
     }
 
     public function remove(int $index): void
@@ -182,10 +214,10 @@ new #[Title('New sale')] class extends Component {
 
     <form wire:submit="save" class="grid gap-8 lg:grid-cols-3">
         <div class="min-w-0 space-y-4 lg:col-span-2">
-            <div class="relative">
+            <div class="relative" x-data>
                 <flux:input
                     wire:model.live.debounce.200ms="search"
-                    wire:keydown.enter.prevent="addFirst"
+                    x-on:keydown.enter.prevent="const term = $event.target.value; $event.target.value = ''; $event.target.dispatchEvent(new Event('input')); $wire.addCode(term)"
                     :label="__('Add a product')"
                     :placeholder="__('Type a name or scan a code')"
                     icon="magnifying-glass"
@@ -268,7 +300,7 @@ new #[Title('New sale')] class extends Component {
             <flux:select wire:model.live="customerId" :label="__('Customer')">
                 <flux:select.option value="">{{ __('Walk-in buyer') }}</flux:select.option>
                 @foreach ($this->customers as $customer)
-                    <flux:select.option :value="$customer->id">{{ $customer->name }}</flux:select.option>
+                    <flux:select.option :value="$customer->id">{{ $customer->is_trader ? $customer->name.' · '.__('Trader') : $customer->name }}</flux:select.option>
                 @endforeach
             </flux:select>
             <flux:error name="customer_id" />

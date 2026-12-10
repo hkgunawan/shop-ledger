@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $quantity
  * @property int $unit_cost
  * @property int $line_total
+ * @property CarbonImmutable|null $expires_on
  * @property-read Purchase $purchase
  * @property-read Product $product
  */
@@ -26,6 +29,7 @@ class PurchaseItem extends Model
             'quantity' => 'integer',
             'unit_cost' => 'integer',
             'line_total' => 'integer',
+            'expires_on' => DateOnly::class,
         ];
     }
 

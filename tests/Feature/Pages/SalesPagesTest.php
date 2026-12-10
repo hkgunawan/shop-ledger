@@ -2,6 +2,7 @@
 
 use App\Models\Customer;
 use App\Models\Product;
+use App\Support\ShopDefaults;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -28,19 +29,48 @@ test('the sales pages and the receipt load', function () {
 test('the counter screen sells at the right price and saves the sale', function () {
     $this->actingAs($this->cashier);
 
+    $trader = Customer::factory()->trader()->create(['name' => 'Kios Tani Makmur']);
+
     Livewire::test('pages::sales.create')
-        ->set('search', 'RS5')
-        ->call('addFirst')
+        ->call('addCode', 'RS5')
         ->set('lines.0.quantity', 3)
         ->set('lines.0.discount', '1.000')
         ->assertSee('29,000')
         ->set('customerId', (string) $this->customer->id)
+        ->assertSee('29,000')
+        ->set('customerId', (string) $trader->id)
         ->assertSee('26,000')
+        ->assertSee('Kios Tani Makmur · Trader')
         ->call('save')
         ->assertHasNoErrors()
         ->assertRedirect();
 
     expect($this->product->refresh()->stock)->toBe(17);
+});
+
+test('a scanned code adds the product, again and again, and says so when nothing matches', function () {
+    $this->actingAs($this->cashier);
+    Product::factory()->create(['name' => 'Watermelon seed', 'sku' => 'WM1', 'stock' => 0]);
+
+    Livewire::test('pages::sales.create')
+        ->call('addCode', ' RS5 ')
+        ->call('addCode', 'RS5')
+        ->call('addCode', 'RS5')
+        ->assertSet('lines.0.quantity', 3)
+        ->assertCount('lines', 1)
+        ->call('addCode', 'NOPE-123')
+        ->assertCount('lines', 1)
+        ->call('addCode', 'WM1')
+        ->assertCount('lines', 1)
+        ->call('addCode', '')
+        ->assertCount('lines', 1);
+});
+
+test('the suggested due date for credit follows the shop setting', function () {
+    $this->actingAs($this->cashier);
+    ShopDefaults::save(creditDays: 120, expiryWarningDays: 60);
+
+    Livewire::test('pages::sales.create')->assertSet('dueOn', ymd(120));
 });
 
 test('the counter screen shows the stock error next to the line', function () {

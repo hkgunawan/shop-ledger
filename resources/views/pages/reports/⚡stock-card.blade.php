@@ -71,6 +71,7 @@ new #[Title('Stock card')] class extends PeriodPage {
                             {{ $movement->type->label() }}
                         @endif
                         @if ($movement->notes)<div class="text-xs text-zinc-500">{{ $movement->notes }}</div>@endif
+                        @if ($movement->expires_on)<div class="text-xs text-zinc-500">{{ __('Expires :date', ['date' => $movement->expires_on->translatedFormat('j M Y')]) }}</div>@endif
                     </flux:table.cell>
                     <flux:table.cell align="end" class="tabular-nums">{{ $movement->quantity > 0 ? $movement->quantity : '' }}</flux:table.cell>
                     <flux:table.cell align="end" class="tabular-nums">{{ $movement->quantity < 0 ? -$movement->quantity : '' }}</flux:table.cell>

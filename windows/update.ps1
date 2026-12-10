@@ -119,6 +119,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Invoke-ShopArtisan migrate --force --no-interaction
+Update-ShopSessionLength
 
 if (-not (Test-Path -LiteralPath (Join-Path $Target 'public\storage'))) {
     Invoke-ShopArtisan storage:link --no-interaction

@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property numeric-string $unit_cost
  * @property int $stock_after
  * @property numeric-string $average_cost_after
+ * @property CarbonImmutable|null $expires_on
  * @property string|null $reference_type
  * @property int|null $reference_id
  * @property string|null $notes
@@ -41,6 +42,7 @@ class StockMovement extends Model
             'unit_cost' => 'decimal:4',
             'stock_after' => 'integer',
             'average_cost_after' => 'decimal:4',
+            'expires_on' => DateOnly::class,
         ];
     }
 

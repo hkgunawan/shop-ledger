@@ -20,8 +20,15 @@ class CustomerFactory extends Factory
             'phone' => fake()->numerify('08##########'),
             'address' => fake()->streetAddress(),
             'notes' => null,
+            'is_trader' => false,
             'archived_at' => null,
         ];
+    }
+
+    /** A trader who resells: pays the trader price for cash. */
+    public function trader(): static
+    {
+        return $this->state(['is_trader' => true]);
     }
 
     public function archived(): static

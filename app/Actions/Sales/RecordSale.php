@@ -6,6 +6,7 @@ use App\Enums\Ability;
 use App\Enums\PaymentType;
 use App\Enums\PriceTier;
 use App\Enums\StockMovementType;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -64,7 +65,7 @@ final class RecordSale
             ]);
         }
 
-        $tier = PriceTier::for($customerId !== null, $paymentType);
+        $tier = PriceTier::for($customerId === null ? null : Customer::query()->find($customerId), $paymentType);
         $occurredOn = CarbonImmutable::parse($data['occurred_on'])->startOfDay();
         $limits = CashierLimits::current();
 
