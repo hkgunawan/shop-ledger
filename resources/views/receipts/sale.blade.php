@@ -20,6 +20,11 @@
         table { width: 100%; border-collapse: collapse; }
         td { padding: 1px 0; vertical-align: top; }
         td.amount { text-align: right; white-space: nowrap; padding-left: 8px; }
+        .nowrap { white-space: nowrap; }
+        /* One row per line, each sized on its own: in a table, the widest
+           total would squeeze every line's quantity text on narrow paper. */
+        .line { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 1px 0; }
+        .line .amount { white-space: nowrap; text-align: right; }
         .item-name { font-weight: 600; }
         .total td { font-weight: 700; font-size: 15px; }
         .void { border: 2px solid #b91c1c; color: #b91c1c; text-align: center; font-weight: 700; padding: 4px; margin-bottom: 10px; }
@@ -31,6 +36,16 @@
             body { background: #fff; }
             .receipt { margin: 0; border: 0; padding: 0; max-width: none; }
             .actions { display: none; }
+        }
+        /* 58 mm paper: the print head reaches about 48 mm. At this size a
+           line holds about 31 characters, close to the printer's own font. */
+        @media print and (max-width: 60mm) {
+            body { font-size: 10.5px; }
+            h1 { font-size: 13px; }
+            .total td { font-size: 12px; }
+            td.amount { padding-left: 6px; }
+            .line { gap: 6px; }
+            hr { margin: 6px 0; }
         }
     </style>
 </head>
@@ -63,18 +78,18 @@
 
         <hr>
 
-        <table>
+        <div>
             @foreach ($sale->items as $item)
-                <tr><td colspan="2" class="item-name">{{ $item->product->name }}</td></tr>
-                <tr>
-                    <td class="muted">{{ $item->quantity }} {{ $item->product->unit }} × {{ Money::format($item->unit_price) }}</td>
-                    <td class="amount">{{ Money::format($item->quantity * $item->unit_price) }}</td>
-                </tr>
+                <div class="item-name">{{ $item->product->name }}</div>
+                <div class="line">
+                    <span class="muted">{{ $item->quantity }} {{ $item->product->unit }} × <span class="nowrap">{{ Money::format($item->unit_price) }}</span></span>
+                    <span class="amount">{{ Money::format($item->quantity * $item->unit_price) }}</span>
+                </div>
                 @if ($item->discount > 0)
-                    <tr><td class="muted">{{ __('Discount') }}</td><td class="amount">−{{ Money::format($item->discount) }}</td></tr>
+                    <div class="line"><span class="muted">{{ __('Discount') }}</span><span class="amount">−{{ Money::format($item->discount) }}</span></div>
                 @endif
             @endforeach
-        </table>
+        </div>
 
         <hr>
 

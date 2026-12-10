@@ -1,0 +1,62 @@
+name: windows
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    # The shop computer runs Windows. Build the package the way
+    # windows/README.md says, then install it on a fresh Windows, sign in,
+    # put a backup back, update it and stop it, with phones allowed and the
+    # firewall step (both change settings that a developer's own computer
+    # should keep).
+    name: Build the Windows package and run it
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, pdo_sqlite, sqlite3
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Build the package
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows\make-package.ps1 -Output "$env:RUNNER_TEMP\dist"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Install, sign in, restore, update and stop it
+        shell: powershell
+        run: |
+          $zip = (Get-ChildItem "$env:RUNNER_TEMP\dist\*.zip").FullName
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows\test-package.ps1 -Zip $zip -Folder C:\ShopCheck -Phones -Firewall
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Show the logs
+        if: always()
+        shell: powershell
+        run: |
+          Get-ChildItem C:\ShopCheck\ShopLedger\storage\logs -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Output "== $($_.Name)"
+            Get-Content $_.FullName -Tail 80
+          }

@@ -20,7 +20,8 @@ It is a rebuild of a shop system I first wrote in 2018 for a farm-supply shop. T
 - **Reports.** Profit and loss, customer debts, supplier debts, sales by day and best sellers, stock value. Reports that cover a period open on the current month and show the dates they cover.
 - **Staff.** Owner, admin and cashier roles. The owner sets two limits for cashiers: the biggest discount on one line (10% to start), and how many days back a sale, payment or return may be dated (1 to start, so yesterday's paper notes can still be typed in). Login with a username, two-factor codes and passkeys. No public sign-up, and an account can be switched off.
 - **Indonesian and English,** chosen per user. A test fails if any text on screen has no Indonesian translation.
-- **Backups.** One command copies the database safely while the shop is open, and it runs every evening on its own.
+- **Backups.** While the shop works, it backs up every hour when something changed, checks each backup before it counts, and copies it to Google Drive or a USB stick. The owner's dashboard says so when backups stop.
+- **A Windows kit.** One zip with PHP included puts it on a Windows shop computer in a few minutes. It starts with Windows, phones on the shop Wi-Fi open it with a QR code, and updating it or putting a backup back is a double-click ([the guide](windows/README.md)).
 
 | | |
 |---|---|
@@ -38,7 +39,7 @@ It is a rebuild of a shop system I first wrote in 2018 for a farm-supply shop. T
 - **Two devices at once.** SQLite saves one change at a time, so the app runs it in WAL mode with `IMMEDIATE` transactions. When the counter PC and a phone sell the last bag at the same moment, one sale goes through and the other cashier is told it's sold out. With SQLite's default mode, the second cashier got a "database is locked" error instead. [`ConcurrentSalesTest`](tests/Feature/ConcurrentSalesTest.php) checks this with two real PHP processes sharing one database file.
 - **Money is whole rupiah** in integer columns. Only the average cost has decimals, and it is calculated with bcmath, not floats.
 - **Reports are plain classes** in `app/Reports/`, tested on their own.
-- **Checks:** Pest tests, Larastan at level 7 and Pint, run by GitHub Actions on Ubuntu on every push.
+- **Checks:** Pest tests, Larastan at level 7 and Pint, run by GitHub Actions on Ubuntu on every push. A second workflow builds the Windows package, then installs it on a fresh Windows, signs in, puts a backup back, updates it and stops it.
 
 ## What I fixed from my 2018 version
 
@@ -105,6 +106,10 @@ composer test   # Pint, Larastan (level 7), then the Pest tests
 
 ## Using it in a real shop
 
+**On a Windows computer,** the usual shop computer, use the kit in [`windows/`](windows/README.md). It builds one zip with PHP included. `Install.cmd` sets it up in a few minutes: the owner account, backups with a second copy, starting with Windows, and phones on the shop Wi-Fi. The guide also covers the 58 mm receipt printer, updates, putting a backup back, and what to do when something is wrong.
+
+**Anywhere else,** such as a Linux machine:
+
 1. Install it as above, but skip the demo data. The seeder refuses to run on a database that already has users.
 2. In `.env`, set `APP_ENV=production` and `APP_DEBUG=false`. With debug on, an error page shows code, file paths and request details to anyone on the shop's network. For Indonesian by default, also set `APP_LOCALE=id`. Each person can still switch language under Settings → Profile.
 3. Run `php artisan optimize`. It caches the settings, routes and pages, so run it again after every update and every change to `.env`.
@@ -115,8 +120,8 @@ composer test   # Pint, Larastan (level 7), then the Pest tests
    ```
 
 5. Fill in **Shop details** (printed on every receipt), then add staff accounts, categories and products with their opening stock.
-6. **Backups.** `php artisan shop:backup` writes a copy of the database to `storage/app/backups/` and keeps the newest 30. It runs every day at 20:00 while Laravel's scheduler is running: either keep `php artisan schedule:work` open, or have cron (or Windows Task Scheduler) run `php artisan schedule:run` every minute. Copy the backups to another machine or a synced cloud folder too. A backup on the same disk is lost with the disk.
-7. **Restoring a backup.** Stop the app and the scheduler. Move `database/database.sqlite` to a safe folder, together with `database.sqlite-wal` and `database.sqlite-shm` if they are there: they belong to it, and left behind they would be applied to the restored copy. Copy the backup to `database/database.sqlite`, then start the app again.
+6. **Backups.** Keep Laravel's scheduler running: `php artisan schedule:work`, or cron calling `php artisan schedule:run` every minute. Every ten minutes it checks, and it backs up when the data changed and the newest backup is an hour old. The backups go to `storage/app/backups/`: every one from today and one a day for 30 days. Each new backup passes SQLite's integrity check before it counts. Set `BACKUP_COPY_TO` to a folder on another disk to get a second copy of each: a backup on the same disk is lost with the disk. With `APP_ENV=production`, the owner's dashboard warns when backups stop or the copies can't reach their folder.
+7. **Putting a backup back.** Check the backup first: `php artisan shop:check-backup storage/app/backups/<file>`. Stop the app and the scheduler. Move `database/database.sqlite` to a safe folder, together with `database.sqlite-wal` and `database.sqlite-shm` if they are there: they belong to it, and left behind they would be applied to the restored copy. Copy the backup to `database/database.sqlite`, run `php artisan migrate --force`, then start the app again.
 
 ## Credits
 
