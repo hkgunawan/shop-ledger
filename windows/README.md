@@ -6,12 +6,14 @@ The app shows in Indonesian unless a user picks English. This guide names each s
 
 - [What you need](#what-you-need)
 - [Making the package](#making-the-package)
+- [Trying it out at home first](#trying-it-out-at-home-first)
 - [Installing](#installing)
 - [Phones and tablets](#phones-and-tablets)
 - [Receipts on a 58 mm printer](#receipts-on-a-58-mm-printer)
 - [Backups](#backups)
 - [Putting a backup back](#putting-a-backup-back)
 - [Updating](#updating)
+- [Taking it off a computer](#taking-it-off-a-computer)
 - [When something is wrong](#when-something-is-wrong)
 - [How it works](#how-it-works)
 
@@ -47,7 +49,16 @@ To check a package before it goes to the shop, run it in an empty folder:
 powershell -ExecutionPolicy Bypass -File windows\test-package.ps1 -Zip dist\<the zip> -Folder C:\Temp\ShopLedgerCheck
 ```
 
-It installs the package without questions, signs in, puts a backup back, updates it and stops it. Nothing outside that folder changes. The [`windows` check](../.github/workflows/windows.yml) on GitHub runs the same steps on a fresh Windows for every change. There it also checks the phone address and the firewall rule.
+It installs the package without questions, signs in, puts a backup back, updates it, stops it and takes it off again. Nothing outside that folder changes. The [`windows` check](../.github/workflows/windows.yml) on GitHub runs the same steps on a fresh Windows for every change. There it also signs in through the phone address and checks the firewall rule.
+
+## Trying it out at home first
+
+Everything except the receipt printer can be tried at home, on any Windows computer, with your own router, phone and tablet. Nothing from the test goes to the shop: the shop computer gets a fresh copy from the zip.
+
+1. Install it as in [Installing](#installing). When it asks about keeping the computer awake, answer **n**, so your computer keeps its own sleep settings.
+2. Open Shop Ledger on the phone and the tablet with the QR code, and practise the fixed address on your own router.
+3. Without a receipt printer, **Print** (Cetak) can still save a receipt as a PDF with **Microsoft Print to PDF**, on A4 paper instead of 58 mm.
+4. When you're done, [take it off](#taking-it-off-a-computer) with **Uninstall.cmd**, then delete `C:\ShopLedger`. If you tried the second copy in Google Drive, delete the **Shop Ledger backups** folder there too.
 
 ## Installing
 
@@ -64,9 +75,9 @@ It installs the package without questions, signs in, puts a backup back, updates
      - If Google Drive is signed in, it suggests `G:\My Drive\Shop Ledger backups`: press Enter to take it.
      - For a USB stick, type its letter, such as `E:`.
      - Type `-` for none.
-5. With phones on, Windows asks for permission once. That allows two things:
+5. With phones on, it asks whether to keep the computer awake while it's plugged in. Answer yes on the shop computer: a computer that sleeps can't answer phones, and the backups wait. Then Windows asks for permission once, for:
    - a firewall rule that lets the shop Wi-Fi reach Shop Ledger;
-   - the computer staying awake while plugged in.
+   - the computer staying awake, if you answered yes.
 6. Shop Ledger opens. Sign in as the owner, then:
    - fill in **Shop details** (Data toko): they are printed on every receipt;
    - add the staff accounts, categories and products with their opening stock.
@@ -80,10 +91,15 @@ To change an answer later, such as phones or the second copy, run **Install.cmd*
 - Open **Shop details** (Data toko) on the computer. Under **Phones and tablets** (HP dan tablet) is a QR code.
 - Connect the phone to the shop Wi-Fi, then scan the code with the phone's camera. Or type the address under it into the phone's browser, such as `http://192.168.1.23:8000`.
 - Phones only reach it on the shop's own Wi-Fi: not on mobile data, and not from home. Shop Ledger isn't on the internet.
-- The address belongs to the computer on that Wi-Fi, and the router can hand out a different one after it restarts. Then phones stop finding Shop Ledger. To prevent this, give the computer a fixed address in the router's settings. The setting is usually called **address reservation** or **static DHCP**, under LAN or DHCP.
+- The address belongs to the computer on that Wi-Fi, and the router can hand out a different one after it restarts. Then phones stop finding Shop Ledger. To prevent this, give the computer a fixed address in the router's settings:
+  1. Open the router's page in a browser. It's usually `http://192.168.0.1` or `http://192.168.1.1` (`ipconfig` shows it as the Default Gateway). The admin password is often on a sticker on the router.
+  2. Find **address reservation** or **static DHCP**, usually under LAN or DHCP.
+  3. Pick the computer from the list, by its name or its hardware (MAC) address, and keep the address it has now.
+  4. If the computer is on Wi-Fi, check that **Random hardware addresses** isn't set to **Change daily** for this network: **Settings > Network & internet > Wi-Fi**, then the network's properties. Otherwise the router sees a new device every day.
 - If phones can't reach it:
-  - Is the phone on the same Wi-Fi, and not a guest network?
-  - If yes, run **Install.cmd** again and answer yes to phones. That redoes the firewall step.
+  - Is the phone on the same Wi-Fi, and not a guest network? Is any VPN on the phone off?
+  - Some routers keep Wi-Fi devices apart from each other. Turn that off in the router's settings: it's called **AP isolation** or **client isolation**.
+  - Otherwise, run **Install.cmd** again and answer yes to phones. That redoes the firewall step.
 
 ## Receipts on a 58 mm printer
 
@@ -142,6 +158,14 @@ The owner account made during the new setup is then replaced by the accounts in 
 
 If an update stops halfway, fix what it reports and run **Update.cmd** again: it carries on.
 
+## Taking it off a computer
+
+1. Double-click **Uninstall.cmd** in `C:\ShopLedger` and type **YES**.
+2. It stops Shop Ledger and removes its start at sign-in, its desktop icon and its firewall rule. Windows asks for permission to remove the firewall rule.
+3. The data and the backups stay in `C:\ShopLedger`, and the second copy stays where it is. Delete them yourself once you're sure you don't need them.
+
+If the installer kept the computer awake, set sleep back under **Settings > System > Power** (Power & battery on a laptop). To put Shop Ledger back, run **Install.cmd** in the same folder: the data is still there.
+
 ## When something is wrong
 
 - **"Can't reach this page" on the computer:** wait ten seconds after signing in to Windows, then reload. If that doesn't help, double-click `windows\Start.cmd`.
@@ -161,8 +185,8 @@ If an update stops halfway, fix what it reports and run **Update.cmd** again: it
 | `install.ps1` (`Install.cmd`) | Checks the folder and PHP, writes `php.ini` and `.env`, sets up the database, the owner account, the backups and the shortcuts, asks Windows for the firewall rule, and starts Shop Ledger. It can run again at any time. `-Unattended` takes every answer as an option, for tests. |
 | `start.ps1` | Keeps Shop Ledger running: PHP's web server with Laravel's router, and `artisan schedule:work` for the backups. If either stops, it starts it again. Only one copy runs per folder. |
 | `stop.ps1` | Stops all three. It finds them by their folder in the command line, not by a saved process id, which Windows reuses. |
-| `update.ps1`, `restore.ps1` | Update and restore, as above. |
-| `admin-setup.ps1` | The step that needs administrator rights: the firewall rule (private networks, Shop Ledger's PHP and port only), the network marked private if you agree, and no sleep while plugged in. |
+| `update.ps1`, `restore.ps1`, `uninstall.ps1` | Update, restore and uninstall, as above. |
+| `admin-setup.ps1` | The step that needs administrator rights: the firewall rule (private networks, Shop Ledger's PHP and port only), and if you agree, the network marked private and no sleep while plugged in. With `-Remove`, it only takes the firewall rule away. |
 | `test-package.ps1` | Installs a package in an empty folder and checks it from start to finish. |
 
 Some choices, and why:

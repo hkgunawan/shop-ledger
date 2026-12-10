@@ -277,12 +277,25 @@ function Test-ShopPortFree([int]$Port) {
     return -not ($listeners | Where-Object { $_.Port -eq $Port })
 }
 
-# Addresses phones on the shop network can open, such as http://192.168.1.23:8000.
+# Addresses phones on the shop network can open, such as http://192.168.1.23:8000:
+# those of the adapters that reach the router (they have a default gateway),
+# so a virtual adapter for virtual machines is left out.
 function Get-ShopLanUrls([int]$Port) {
+    $private = '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)'
+
     try {
-        @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
-            Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' -and $_.AddressState -eq 'Preferred' } |
-            ForEach-Object { 'http://{0}:{1}' -f $_.IPAddress, $Port })
+        $addresses = @(Get-NetIPConfiguration -ErrorAction Stop |
+            Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } |
+            ForEach-Object { $_.IPv4Address.IPAddress } |
+            Where-Object { $_ -match $private })
+
+        if ($addresses.Count -eq 0) {
+            $addresses = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
+                Where-Object { $_.IPAddress -match $private -and $_.AddressState -eq 'Preferred' } |
+                ForEach-Object { $_.IPAddress })
+        }
+
+        @($addresses | Select-Object -Unique | ForEach-Object { 'http://{0}:{1}' -f $_, $Port })
     } catch {
         @()
     }

@@ -18,6 +18,8 @@ param(
     [string]$BackupCopyTo = '',
     [ValidateSet('', 'yes', 'no')]
     [string]$Phones = '',
+    [ValidateSet('', 'yes', 'no')]
+    [string]$StayAwake = '',
     [int]$Port = 0,
     [switch]$Unattended,
     [switch]$NoShortcuts,
@@ -454,11 +456,29 @@ if ($usePhones -and -not $NoAdmin) {
         $makePrivate = Read-ShopYesNo 'Is that the shop''s own network? Then it can be marked private.' $true
     }
 
-    Write-ShopNote 'Windows asks for permission next: a firewall rule for Shop Ledger, and staying awake while plugged in.'
+    # Asked, not just done: on a computer that only tries Shop Ledger out,
+    # its own sleep settings should stay.
+    if ($StayAwake -eq '') {
+        Write-ShopNote 'A computer that sleeps can''t answer phones, and backups wait until it wakes.'
+        $awake = Read-ShopYesNo 'Keep this computer awake while it is plugged in? (Yes for the shop computer.)' $true
+    } else {
+        $awake = $StayAwake -eq 'yes'
+    }
+
+    if ($awake) {
+        Write-ShopNote 'Windows asks for permission next: a firewall rule for Shop Ledger, and staying awake while plugged in.'
+    } else {
+        Write-ShopNote 'Windows asks for permission next: a firewall rule for Shop Ledger.'
+    }
+
     $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Php "{1}" -Port {2}' -f (Join-Path $PSScriptRoot 'admin-setup.ps1'), $php, $Port
 
     if ($makePrivate) {
         $arguments += ' -MakePrivate'
+    }
+
+    if ($awake) {
+        $arguments += ' -StayAwake'
     }
 
     try {
@@ -509,3 +529,4 @@ Write-Host 'Done.' -ForegroundColor Green
 Write-Host '   Stop it:             windows\Stop.cmd (it starts again at the next sign-in)'
 Write-Host '   Put a backup back:   Restore.cmd'
 Write-Host '   Change settings:     run Install.cmd again'
+Write-Host '   Take it off:         Uninstall.cmd (the data stays in this folder)'

@@ -98,7 +98,7 @@ foreach ($folder in 'app', 'bootstrap', 'config', 'database\migrations', 'databa
 # public\storage is the link to the photos: never replaced, never followed.
 Copy-ShopFolder (Join-Path $package 'public') (Join-Path $Target 'public') @((Join-Path $Target 'public\storage'), (Join-Path $package 'public\storage'))
 
-foreach ($file in 'artisan', 'composer.json', 'composer.lock', 'package.json', '.env.example', 'README.md', 'VERSION', 'Install.cmd', 'Update.cmd', 'Restore.cmd') {
+foreach ($file in 'artisan', 'composer.json', 'composer.lock', 'package.json', '.env.example', 'README.md', 'VERSION', 'Install.cmd', 'Update.cmd', 'Restore.cmd', 'Uninstall.cmd') {
     $from = Join-Path $package $file
 
     if (Test-Path -LiteralPath $from) {

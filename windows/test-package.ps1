@@ -1,7 +1,7 @@
 <#
 Checks a package from make-package.ps1 the way a shop computer uses it:
 install without questions, sign in, back up, put a backup back, update,
-stop. The GitHub check runs it on a fresh Windows; a developer can run it
+stop, uninstall. The GitHub check runs it on a fresh Windows; a developer can run it
 on any Windows computer, into a new folder:
 
     powershell -ExecutionPolicy Bypass -File windows\test-package.ps1 -Zip dist\shop-ledger-....zip -Folder C:\Temp\ShopLedgerTest
@@ -64,13 +64,13 @@ function Test-Up([string]$Url) {
 }
 
 # Signs in as the owner and returns the session.
-function Enter-Shop {
+function Enter-Shop([string]$Url = $base, [string]$Text = 'the owner signs in and lands on the dashboard') {
     $session = $null
-    $login = Invoke-WebRequest -UseBasicParsing -Uri ($base + '/login') -SessionVariable session -TimeoutSec 20
+    $login = Invoke-WebRequest -UseBasicParsing -Uri ($Url + '/login') -SessionVariable session -TimeoutSec 20
     $token = [regex]::Match($login.Content, 'name="_token"[^>]*value="([^"]+)"').Groups[1].Value
-    $response = Invoke-WebRequest -UseBasicParsing -Uri ($base + '/login') -Method Post -WebSession $session -TimeoutSec 20 `
+    $response = Invoke-WebRequest -UseBasicParsing -Uri ($Url + '/login') -Method Post -WebSession $session -TimeoutSec 20 `
         -Body @{ _token = $token; username = 'owner'; password = $password }
-    Assert-Shop ($response.BaseResponse.ResponseUri.AbsolutePath -eq '/dashboard') 'the owner signs in and lands on the dashboard'
+    Assert-Shop ($response.BaseResponse.ResponseUri.AbsolutePath -eq '/dashboard') $Text
 
     return $session
 }
@@ -134,6 +134,7 @@ try {
         $shown = @($addresses | Where-Object { $details.Content.Contains(('http://{0}:{1}' -f $_, $Port)) })
         Assert-Shop ($shown.Count -gt 0 -and $details.Content.Contains('<svg')) 'Shop details shows the phone address with a QR code'
         Assert-Shop (Test-Up ('http://{0}:{1}' -f $shown[0], $Port)) 'it answers on that address'
+        $null = Enter-Shop ('http://{0}:{1}' -f $shown[0], $Port) 'and the owner signs in there, as on a phone'
     } else {
         Assert-Shop ($details.Content.Contains('Hanya komputer ini yang bisa membuka Shop Ledger.')) 'Shop details says only this computer can open it'
     }
@@ -177,6 +178,34 @@ try {
     Write-Host ''
     Assert-Shop ((Get-ShopProcessCount) -eq 0) 'stop leaves no process running'
     Assert-Shop (-not (Test-Up $base)) 'and it no longer answers'
+
+    # --- Uninstall ------------------------------------------------------------
+
+    # Started again the way Start.cmd does, so the uninstall has something to stop.
+    Start-Process -FilePath $powershell -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f (Join-Path $root 'windows\start.ps1'))
+    $deadline = (Get-Date).AddSeconds(60)
+
+    while (-not (Test-Up $base) -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 500
+    }
+
+    Assert-Shop (Test-Up $base) 'it starts again the way Start.cmd starts it'
+    $uninstall = @('-Yes', '-StartupFolder', (Join-Path $Folder 'startup'), '-DesktopFolder', (Join-Path $Folder 'desktop'))
+
+    if (-not $Firewall) {
+        $uninstall += '-NoAdmin'
+    }
+
+    Invoke-ShopScript (Join-Path $root 'windows\uninstall.ps1') $uninstall
+    Write-Host ''
+    Assert-Shop ((Get-ShopProcessCount) -eq 0) 'uninstall stops it'
+    Assert-Shop (-not (Test-Path -LiteralPath (Join-Path $Folder 'startup\Shop Ledger.lnk'))) 'it no longer starts at sign-in'
+    Assert-Shop (@(Get-ChildItem -LiteralPath (Join-Path $Folder 'desktop') -Filter 'Shop Ledger.*').Count -eq 0) 'the desktop icon is gone'
+    Assert-Shop ((Test-Path -LiteralPath (Join-Path $root 'database\database.sqlite')) -and @(Get-ChildItem -LiteralPath (Join-Path $root 'storage\app\backups') -Filter 'shop-*.sqlite').Count -gt 0) 'the data and the backups stay'
+
+    if ($Firewall) {
+        Assert-Shop ($null -eq (Get-NetFirewallRule -DisplayName 'Shop Ledger' -ErrorAction SilentlyContinue)) 'the firewall rule is gone'
+    }
 
     Write-Host ''
     Write-Host 'All checks passed.' -ForegroundColor Green

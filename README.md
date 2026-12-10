@@ -21,7 +21,7 @@ It is a rebuild of a shop system I first wrote in 2018 for a farm-supply shop. T
 - **Staff.** Owner, admin and cashier roles. The owner sets two limits for cashiers: the biggest discount on one line (10% to start), and how many days back a sale, payment or return may be dated (1 to start, so yesterday's paper notes can still be typed in). Login with a username, two-factor codes and passkeys. No public sign-up, and an account can be switched off.
 - **Indonesian and English,** chosen per user. A test fails if any text on screen has no Indonesian translation.
 - **Backups.** While the shop works, it backs up every hour when something changed, checks each backup before it counts, and copies it to Google Drive or a USB stick. The owner's dashboard says so when backups stop.
-- **A Windows kit.** One zip with PHP included puts it on a Windows shop computer in a few minutes. It starts with Windows, phones on the shop Wi-Fi open it with a QR code, and updating it or putting a backup back is a double-click ([the guide](windows/README.md)).
+- **A Windows kit.** One zip with PHP included puts it on a Windows shop computer in a few minutes. It starts with Windows, phones on the shop Wi-Fi open it with a QR code, and updating it, putting a backup back or taking it off again is a double-click ([the guide](windows/README.md)).
 
 | | |
 |---|---|

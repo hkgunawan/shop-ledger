@@ -114,7 +114,7 @@ try {
 
     Write-Step 'Double-click files and version'
 
-    foreach ($file in 'Install.cmd', 'Update.cmd', 'Restore.cmd') {
+    foreach ($file in 'Install.cmd', 'Update.cmd', 'Restore.cmd', 'Uninstall.cmd') {
         Copy-Item -LiteralPath (Join-Path $app ('windows\' + $file)) -Destination (Join-Path $app $file)
     }
 

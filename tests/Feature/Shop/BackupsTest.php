@@ -362,3 +362,23 @@ test('only private network addresses count as the shop computer\'s', function ()
         ->and(LanAddresses::isPrivateIpv4('8.8.8.8'))->toBeFalse()
         ->and(LanAddresses::isPrivateIpv4('fe80::1'))->toBeFalse();
 });
+
+test('phones are shown the Wi-Fi or cable address, not a virtual adapter\'s', function () {
+    // What net_get_interfaces() gave on a Windows computer with Hyper-V,
+    // plus a Linux Docker bridge, a VirtualBox switch and a VPN tunnel.
+    $interfaces = [
+        '{A4953111}' => ['description' => 'Realtek Gaming 2.5GbE Family Controller', 'up' => false, 'unicast' => [['address' => '169.254.146.155']]],
+        '{308D8E2F}' => ['description' => 'Hyper-V Virtual Ethernet Adapter', 'up' => true, 'unicast' => [['address' => '172.28.32.1']]],
+        '{E4EB7BE7}' => ['description' => 'VirtualBox Host-Only Ethernet Adapter', 'up' => true, 'unicast' => [['address' => '192.168.56.1']]],
+        '{D83B3EB4}' => ['description' => 'Software Loopback Interface 1', 'up' => true, 'unicast' => [['address' => '127.0.0.1']]],
+        'docker0' => ['up' => true, 'unicast' => [['address' => '172.17.0.1']]],
+        '{9F2C1A00}' => ['description' => 'WireGuard Tunnel', 'up' => true, 'unicast' => [['address' => '10.8.0.2']]],
+        '{C0FFEE00}' => ['description' => 'Intel(R) Ethernet Connection', 'up' => true, 'unicast' => [['address' => '192.168.0.10']]],
+        '{D31D8D10}' => ['description' => 'TP-Link Wi-Fi 6 PCIe Adapter', 'up' => true, 'unicast' => [['address' => 'fe80::1'], ['address' => '192.168.0.9']]],
+        // The network card of a computer that is itself a virtual machine.
+        '{5B1E0C11}' => ['description' => 'Microsoft Hyper-V Network Adapter', 'up' => true, 'unicast' => [['address' => '10.1.0.4']]],
+    ];
+
+    // The range home and shop routers hand out first, in number order.
+    expect(LanAddresses::fromInterfaces($interfaces))->toBe(['192.168.0.9', '192.168.0.10', '10.1.0.4']);
+});
