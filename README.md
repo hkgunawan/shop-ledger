@@ -7,7 +7,7 @@ It is a rebuild of a shop system I first wrote in 2018 for a farm-supply shop. T
 <p>
   <img src="docs/screenshots/counter.png" alt="The counter screen with two products in the cart and the change worked out" width="68%">
   &nbsp;
-  <img src="docs/screenshots/phone-counter-id.png" alt="The same counter screen on a phone, in Indonesian, in the dark theme" width="26%">
+  <img src="docs/screenshots/phone-counter.png" alt="The same counter screen on a phone, in the dark theme" width="26%">
 </p>
 
 ## What it does
@@ -82,7 +82,7 @@ php artisan migrate:fresh --seeder=DemoSeeder   # a demo shop with 60 days of hi
 composer dev                                    # then open the address it prints
 ```
 
-The demo shop, "Toko Tani Contoh", has sales, purchases, debts, returns and a stock count spread over the 60 days up to today. Log in as `pemilik` (owner), `admin` or `kasir` (cashier), password `password`.
+The demo shop, "Sample Farm Supply", has sales, purchases, debts, returns and a stock count spread over the 60 days up to today. Log in as `owner`, `admin` or `cashier`, password `password`.
 
 ### The demo image
 

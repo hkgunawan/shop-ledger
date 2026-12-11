@@ -34,7 +34,7 @@ token="$(find_in "$login" 'name="_token" value="[^"]*"' | cut -d '"' -f 4)"
 
 # One click as the owner. Flatten the page so a match can't break across lines.
 dashboard="$(curl -fsS -c "$jar" -b "$jar" -L --data-urlencode "_token=$token" "$base/demo/login/owner" | tr -s '\n\t' '  ')"
-[ -n "$(find_in "$dashboard" 'Toko Tani Contoh')" ] || fail "the owner's one-click login did not reach the dashboard"
+[ -n "$(find_in "$dashboard" 'Sample Farm Supply')" ] || fail "the owner's one-click login did not reach the dashboard"
 [ -n "$(find_in "$dashboard" 'data-test="demo-banner"')" ] || fail "no demo banner on the dashboard"
 printf '%s\n' "$dashboard" | grep -Eq 'data-test="sales-today-count"[^>]*>[[:space:]]*[1-9][0-9]* sales' || fail "no sales today: the demo data was not moved to today"
 

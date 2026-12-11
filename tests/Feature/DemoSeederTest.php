@@ -26,7 +26,7 @@ test('the demo shop adds up, whatever day it is seeded on', function (?string $d
     $book = app(CashBook::class)->handle(DateRange::fromInput(CarbonImmutable::today()->subDays(61)->toDateString(), null));
     expect($book['lines']->min('balance'))->toBeGreaterThan(0);
 
-    $this->actingAs(User::query()->where('username', 'pemilik')->sole());
+    $this->actingAs(User::query()->where('username', 'owner')->sole());
     foreach (['dashboard', 'sales.index', 'purchases.index', 'cash.index', 'reports.profit', 'reports.receivables', 'reports.payables', 'reports.sales', 'reports.stock'] as $page) {
         $this->get(route($page))->assertOk();
     }

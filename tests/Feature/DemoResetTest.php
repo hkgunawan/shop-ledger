@@ -55,7 +55,7 @@ test('a reset puts the demo back as it was seeded, moved to today', function () 
 
     $sales = Sale::query()->count();
     $lastSaleId = (int) Sale::query()->max('id');
-    $cashier = User::query()->where('username', 'kasir')->sole();
+    $cashier = User::query()->where('username', 'cashier')->sole();
     $product = Product::query()->where('stock', '>=', 2)->orderBy('id')->firstOrFail();
     $name = $product->name;
 
@@ -81,7 +81,7 @@ test('the first visit 30 minutes after the last reset puts the demo back', funct
     $name = $product->name;
 
     // The first visit starts the clock.
-    $this->actingAs(User::query()->where('username', 'pemilik')->sole())
+    $this->actingAs(User::query()->where('username', 'owner')->sole())
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Changes are wiped every 30 minutes.');
