@@ -17,7 +17,7 @@ final class Demo
     /**
      * On only with DEMO_MODE=true and a database made by DemoSeeder. Switched
      * on by mistake in a real shop, it does nothing: no one-click logins on
-     * the shop's own "admin" or "kasir", and no reset that wipes real data.
+     * the shop's own "admin" or "cashier", and no reset that wipes real data.
      */
     public static function enabled(): bool
     {

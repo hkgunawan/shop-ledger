@@ -35,9 +35,9 @@ return [
     */
 
     'logins' => [
-        'owner' => 'pemilik',
+        'owner' => 'owner',
         'admin' => 'admin',
-        'cashier' => 'kasir',
+        'cashier' => 'cashier',
     ],
 
     /*

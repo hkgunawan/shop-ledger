@@ -48,7 +48,7 @@ test('demo data seeded weeks ago moves forward, so today has sales again', funct
         ->and(Purchase::query()->max('occurred_on'))->toBeLessThanOrEqual(today()->toDateString())
         ->and(daysUntilDue())->toBe($dueGaps);
 
-    $dashboard = $this->actingAs(User::query()->where('username', 'pemilik')->sole())->get(route('dashboard'));
+    $dashboard = $this->actingAs(User::query()->where('username', 'owner')->sole())->get(route('dashboard'));
     expect($dashboard->getContent())->toMatch('/data-test="sales-today-count"[^>]*>\s*[1-9]\d* sales/');
 
     $this->artisan('demo:refresh')

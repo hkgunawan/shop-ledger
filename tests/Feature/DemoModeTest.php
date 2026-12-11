@@ -22,7 +22,7 @@ use Livewire\Livewire;
 */
 
 test('outside the demo there are no demo buttons, and the demo routes answer 404', function () {
-    owner(['username' => 'pemilik']);
+    owner(['username' => 'owner']);
 
     $this->get(route('login'))->assertOk()->assertDontSee('data-test="demo-logins"', false);
     $this->post(route('demo.login', 'owner'))->assertNotFound();
@@ -34,7 +34,7 @@ test('outside the demo there are no demo buttons, and the demo routes answer 404
 test('DEMO_MODE switched on by mistake in a real shop does nothing', function () {
     // A real shop's database: its own staff, and no mark from DemoSeeder.
     config(['demo.enabled' => true]);
-    $owner = owner(['username' => 'pemilik']);
+    $owner = owner(['username' => 'owner']);
 
     $this->get(route('login'))->assertOk()->assertDontSee('data-test="demo-logins"', false);
     $this->post(route('demo.login', 'owner'))->assertNotFound();
@@ -64,9 +64,9 @@ describe('in the demo', function () {
         $this->post(route('demo.login', $role))->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
     })->with([
-        'owner' => ['owner', 'pemilik'],
+        'owner' => ['owner', 'owner'],
         'admin' => ['admin', 'admin'],
-        'cashier' => ['cashier', 'kasir'],
+        'cashier' => ['cashier', 'cashier'],
     ]);
 
     test('every page shows the demo banner and asks search engines to stay away', function () {
@@ -104,7 +104,7 @@ describe('in the demo', function () {
     });
 
     test('each visitor picks their own language, and the shared login keeps its own', function () {
-        $owner = owner(['username' => 'pemilik', 'locale' => 'en']);
+        $owner = owner(['username' => 'owner', 'locale' => 'en']);
 
         $this->from(route('login'))->post(route('demo.locale', 'id'))->assertRedirect(route('login'));
         $this->get(route('login'))->assertSee('Coba demo');
@@ -116,7 +116,7 @@ describe('in the demo', function () {
     });
 
     test('the profile saves only the language, and only for this visitor', function () {
-        $owner = owner(['name' => 'Pemilik Demo', 'locale' => 'en']);
+        $owner = owner(['name' => 'Demo Owner', 'locale' => 'en']);
         $this->actingAs($owner);
 
         Livewire::test('pages::settings.profile')
@@ -125,7 +125,7 @@ describe('in the demo', function () {
             ->call('updateProfileInformation')
             ->assertHasNoErrors();
 
-        expect($owner->refresh()->name)->toBe('Pemilik Demo')
+        expect($owner->refresh()->name)->toBe('Demo Owner')
             ->and($owner->locale)->toBe('en')
             ->and(session(SetLocale::DEMO_SESSION_KEY))->toBe('id');
     });
@@ -178,7 +178,7 @@ describe('in the demo', function () {
     });
 
     test('the shop details stay as they are', function () {
-        Setting::put('shop_name', 'Toko Tani Contoh');
+        Setting::put('shop_name', 'Sample Farm Supply');
         $this->actingAs(owner());
 
         Livewire::test('pages::shop-settings')
@@ -186,7 +186,7 @@ describe('in the demo', function () {
             ->call('save')
             ->assertDispatched('toast-show');
 
-        expect(Setting::get('shop_name'))->toBe('Toko Tani Contoh');
+        expect(Setting::get('shop_name'))->toBe('Sample Farm Supply');
     });
 
     test('a product saves, but an uploaded photo is never kept', function () {
